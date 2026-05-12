@@ -9,6 +9,7 @@ import {
   BLOCKS_PER_CORRECT_GUESS,
 } from '../types';
 import { createBlocks } from '../utils/gameLogic';
+import { INITIAL_REVEALED_WORDS } from '../utils/config';
 
 interface GameStatus {
   isLoading: boolean;
@@ -89,7 +90,7 @@ export function useGame() {
       const blocks = createBlocks(article);
 
       const totalTextBlocks = blocks.filter(b => !b.isImage).length;
-      const initialRevealedWords = getRandomWordsFromContent(article.content, 12);
+      const initialRevealedWords = getRandomWordsFromContent(article.content, INITIAL_REVEALED_WORDS);
       // console.log(`[Mosaic] Initial revealed words: ${initialRevealedWords.join(', ')}`);
       // console.log(`[Mosaic] Text blocks: ${totalTextBlocks}, Image block: ${blocks.some(b => b.isImage)}`);
 
