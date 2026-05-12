@@ -1,0 +1,317 @@
+import { useState, useCallback, useEffect } from 'react';
+import type { Article, GameState } from '../types';
+import { fetchWikipediaArticle, getDailyTitles, getDailyArticleIndex } from '../utils/wikipedia';
+import {
+  MAX_WORD_GUESSES,
+  MAX_TITLE_GUESSES,
+  INITIAL_VISIBLE_BLOCKS,
+  MAX_VISIBLE_BLOCKS,
+  BLOCKS_PER_CORRECT_GUESS,
+} from '../types';
+import { createBlocks } from '../utils/gameLogic';
+
+interface GameStatus {
+  isLoading: boolean;
+  error: string | null;
+}
+
+const INITIAL_STATE: GameState = {
+  article: null,
+  blocks: [],
+  visibleBlockCount: INITIAL_VISIBLE_BLOCKS,
+  maxVisibleBlocks: MAX_VISIBLE_BLOCKS,
+  wordGuessCount: 0,
+  titleGuessCount: 0,
+  isComplete: false,
+  revealedWords: [],
+  guessHistory: [],
+  startTime: 0,
+  endTime: null,
+};
+
+const COMMON_WORDS = new Set([
+  'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
+  'of', 'with', 'by', 'from', 'as', 'is', 'was', 'are', 'were', 'been',
+  'be', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would',
+  'could', 'should', 'may', 'might', 'must', 'shall', 'can', 'need',
+  'it', 'its', 'this', 'that', 'these', 'those', 'i', 'you', 'he',
+  'she', 'we', 'they', 'what', 'which', 'who', 'whom', 'whose',
+  'when', 'where', 'why', 'how', 'all', 'each', 'every', 'both',
+  'few', 'more', 'most', 'other', 'some', 'such', 'no', 'nor', 'not',
+  'only', 'own', 'same', 'so', 'than', 'too', 'very', 'just', 'also',
+  'now', 'here', 'there', 'then', 'once', 'if', 'any', 'about',
+  'into', 'through', 'during', 'before', 'after', 'above', 'below',
+  'between', 'under', 'again', 'further', 'while', 'up', 'down',
+  'out', 'off', 'over', 'because', 'until', 'being',
+]);
+
+function getRandomWordsFromContent(content: string, count: number = 4): string[] {
+  const words = content.toLowerCase().match(/\b[a-z]{4,}\b/g) || [];
+  const nonCommonWords = words.filter(w => !COMMON_WORDS.has(w));
+  const uniqueWords = [...new Set(nonCommonWords)];
+  
+  const shuffled = uniqueWords.sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, count);
+}
+
+function getAllWordsFromContent(content: string): string[] {
+  const words = content.toLowerCase().match(/\b[a-z]{4,}\b/g) || [];
+  const nonCommonWords = words.filter(w => !COMMON_WORDS.has(w));
+  return [...new Set(nonCommonWords)];
+}
+
+export function useGame() {
+  const [state, setState] = useState<GameState>(INITIAL_STATE);
+  const [status, setStatus] = useState<GameStatus>({ isLoading: true, error: null });
+
+  const loadDailyArticle = useCallback(async () => {
+    setStatus({ isLoading: true, error: null });
+
+    try {
+      const today = new Date();
+      const titles = getDailyTitles(today);
+      const articleIndex = getDailyArticleIndex(titles, today);
+      const title = titles[articleIndex];
+
+      // Debug: uncomment for server-side testing only
+      // console.log('📅 Date:', today.toLocaleDateString());
+      // console.log('🔢 Seed:', today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate());
+      // console.log('📍 Index:', articleIndex, 'of', titles.length);
+      // console.log('🎯 Title at index:', title);
+
+      const article = await fetchWikipediaArticle(title);
+
+      if (!article) {
+        setStatus({ isLoading: false, error: 'Failed to load article. Please try again.' });
+        return;
+      }
+
+      const blocks = createBlocks(article);
+
+      const totalTextBlocks = blocks.filter(b => !b.isImage).length;
+      const initialRevealedWords = getRandomWordsFromContent(article.content, 10);
+      // console.log(`[Mosaic] Initial revealed words: ${initialRevealedWords.join(', ')}`);
+      // console.log(`[Mosaic] Text blocks: ${totalTextBlocks}, Image block: ${blocks.some(b => b.isImage)}`);
+
+      // console.log(`[Mosaic] Article "${article.title}" loaded, content length: ${article.content.length}`);
+      // console.log(`[Mosaic] Content preview: ${article.content.substring(0, 200)}...`);
+      // console.log(`[Mosaic] Created ${blocks.length} blocks`);
+      // blocks.forEach((b, i) => console.log(`[Mosaic] Block ${i}: ${b.text.substring(0, 50)}... (isImage: ${b.isImage})`));
+
+      const imageBlockIndex = blocks.findIndex(b => b.isImage);
+      let shuffledBlocks: typeof blocks;
+
+      if (imageBlockIndex !== -1) {
+        const imageBlock = blocks[imageBlockIndex];
+        const otherBlocks = blocks.filter((_, i) => i !== imageBlockIndex);
+
+        const shuffledOther = otherBlocks
+          .sort(() => Math.random() - 0.5)
+          .map((block, i) => ({ ...block, id: i }));
+
+        shuffledBlocks = [...shuffledOther, { ...imageBlock, id: otherBlocks.length }];
+      } else {
+        shuffledBlocks = blocks
+          .sort(() => Math.random() - 0.5)
+          .map((block, i) => ({ ...block, id: i }));
+      }
+
+      const textBlockCount = shuffledBlocks.filter(b => !b.isImage).length;
+      const initialVisibleCount = Math.min(3, textBlockCount);
+
+      setState({
+        ...INITIAL_STATE,
+        article,
+        blocks: shuffledBlocks,
+        startTime: Date.now(),
+        revealedWords: initialRevealedWords,
+        visibleBlockCount: Math.min(3, textBlockCount),
+        maxVisibleBlocks: textBlockCount,
+      });
+
+      // console.log(`[Mosaic] Today's article: "${article.title}"`);
+
+      setStatus({ isLoading: false, error: null });
+    } catch (error) {
+      console.error('Error loading article:', error);
+      setStatus({ isLoading: false, error: 'Failed to load article. Please try again.' });
+    }
+  }, []);
+
+  const checkGuess = useCallback((guess: string, visibleBlockText?: string): { found: boolean; count: number } => {
+    if (state.isComplete || !state.article) {
+      return { found: false, count: 0 };
+    }
+
+    const textBlockCount = state.blocks.filter(b => !b.isImage).length;
+    const allBlocksRevealed = state.visibleBlockCount >= textBlockCount;
+
+    if (state.wordGuessCount >= MAX_WORD_GUESSES || allBlocksRevealed) {
+      return { found: false, count: 0 };
+    }
+
+    const normalizedGuess = guess.toLowerCase().trim();
+
+    let count = 0;
+    let found = false;
+
+    if (visibleBlockText) {
+      const words = visibleBlockText.toLowerCase().match(/\b[a-z]+\b/g) || [];
+      for (const word of words) {
+        if (word === normalizedGuess) count++;
+      }
+      found = count > 0;
+    }
+
+    setState((prev) => {
+      const totalTextBlocks = prev.blocks.filter(b => !b.isImage).length;
+      const newWordCount = prev.wordGuessCount + 1;
+      const newVisibleCount = Math.min(
+        prev.visibleBlockCount + 1,
+        totalTextBlocks
+      );
+      const allRevealed = newVisibleCount >= totalTextBlocks;
+
+      return {
+        ...prev,
+        wordGuessCount: allRevealed ? MAX_WORD_GUESSES : newWordCount,
+        visibleBlockCount: newVisibleCount,
+        guessHistory: [...prev.guessHistory, { word: guess, found, isTitle: false }],
+        revealedWords: found
+          ? [...prev.revealedWords, normalizedGuess]
+          : prev.revealedWords,
+      };
+    });
+
+    return { found, count };
+  }, [state.isComplete, state.article, state.wordGuessCount, state.revealedWords]);
+
+const checkTitle = useCallback((title: string): boolean => {
+    if (!state.article) return false;
+    if (state.titleGuessCount >= MAX_TITLE_GUESSES) return false;
+
+    const trimmedTitle = title.trim();
+    if (trimmedTitle.length < 3) return false;
+
+    const normalizedTitle = trimmedTitle.toLowerCase();
+    const normalizedAnswer = state.article.title.toLowerCase();
+
+    const exactMatch = normalizedTitle === normalizedAnswer;
+    const partialMatch = normalizedTitle.includes(normalizedAnswer) || normalizedAnswer.includes(normalizedTitle);
+    
+    let fuzzyMatched = false;
+    if (normalizedTitle.length >= 8 && normalizedAnswer.length >= 8) {
+      fuzzyMatched = fuzzyMatch(normalizedTitle, normalizedAnswer, 1);
+    }
+
+    const isCorrect = exactMatch || (partialMatch && normalizedTitle.length >= normalizedAnswer.length - 2) || fuzzyMatched;
+
+    setState((prev) => {
+      const newTitleCount = prev.titleGuessCount + 1;
+
+      return {
+        ...prev,
+        titleGuessCount: newTitleCount,
+        guessHistory: [...prev.guessHistory, { word: title, found: isCorrect, isTitle: true }],
+      };
+    });
+
+    if (isCorrect) {
+      setState((prev) => {
+        const textBlockCount = prev.blocks.filter(b => !b.isImage).length;
+        const allWords = getAllWordsFromContent(prev.article?.content || '');
+        
+        return {
+          ...prev,
+          isComplete: true,
+          endTime: Date.now(),
+          visibleBlockCount: textBlockCount,
+          revealedWords: allWords,
+        };
+      });
+    }
+
+    return isCorrect;
+  }, [state.article, state.titleGuessCount]);
+
+  const canGuessWord = state.wordGuessCount < MAX_WORD_GUESSES && !state.isComplete;
+  const canGuessTitle = state.titleGuessCount < MAX_TITLE_GUESSES && !state.isComplete;
+
+  const getElapsedTime = useCallback((): number => {
+    if (state.startTime === 0) return 0;
+    const end = state.endTime || Date.now();
+    return end - state.startTime;
+  }, [state.startTime, state.endTime]);
+
+  const giveUp = useCallback(() => {
+    if (state.isComplete || !state.article) return;
+    
+    const textBlockCount = state.blocks.filter(b => !b.isImage).length;
+    const allWords = getAllWordsFromContent(state.article.content);
+    
+    setState((prev) => ({
+      ...prev,
+      isComplete: true,
+      endTime: Date.now(),
+      visibleBlockCount: textBlockCount,
+      wordGuessCount: MAX_WORD_GUESSES,
+      revealedWords: allWords,
+    }));
+  }, [state.isComplete, state.article, state.blocks]);
+
+  useEffect(() => {
+    loadDailyArticle();
+  }, [loadDailyArticle]);
+
+  return {
+    ...state,
+    ...status,
+    startGame: loadDailyArticle,
+    checkGuess,
+    checkTitle,
+    giveUp,
+    getElapsedTime,
+    canGuessWord,
+    canGuessTitle,
+    wordGuessesLeft: MAX_WORD_GUESSES - state.wordGuessCount,
+    titleGuessesLeft: MAX_TITLE_GUESSES - state.titleGuessCount,
+  };
+}
+
+function levenshteinDistance(a: string, b: string): number {
+  const matrix: number[][] = [];
+  for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+  for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      if (b.charAt(i - 1) === a.charAt(j - 1)) {
+        matrix[i][j] = matrix[i - 1][j - 1];
+      } else {
+        matrix[i][j] = Math.min(
+          matrix[i - 1][j - 1] + 1,
+          matrix[i][j - 1] + 1,
+          matrix[i - 1][j] + 1
+        );
+      }
+    }
+  }
+  return matrix[b.length][a.length];
+}
+
+function fuzzyMatch(word: string, guess: string, maxDistance: number = 2): boolean {
+  const cleanWord = word.toLowerCase().replace(/[^a-z]/g, '');
+  const cleanGuess = guess.toLowerCase().replace(/[^a-z]/g, '');
+  if (cleanWord === cleanGuess) return true;
+  if (cleanWord.length <= 3 || cleanGuess.length <= 3) return false;
+  if (Math.abs(cleanWord.length - cleanGuess.length) > maxDistance) return false;
+  return levenshteinDistance(cleanWord, cleanGuess) <= maxDistance;
+}
+
+function checkWordInText(text: string, guess: string, maxDistance: number = 2): number {
+  const words = text.toLowerCase().match(/\b[a-z]+\b/g) || [];
+  let count = 0;
+  for (const word of words) {
+    if (word === guess) count++;
+  }
+  return count;
+}

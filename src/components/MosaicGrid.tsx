@@ -1,0 +1,152 @@
+import { useMemo } from 'react';
+import { motion } from 'framer-motion';
+import type { Block } from '../types';
+import { Lock, ImageIcon } from 'lucide-react';
+
+interface MosaicGridProps {
+  blocks: Block[];
+  revealedWords: string[];
+  visibleBlockCount: number;
+}
+
+const COMMON_WORDS = new Set([
+  'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
+  'of', 'with', 'by', 'from', 'as', 'is', 'was', 'are', 'were', 'been',
+  'be', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would',
+  'could', 'should', 'may', 'might', 'must', 'shall', 'can', 'need',
+  'it', 'its', 'this', 'that', 'these', 'those', 'i', 'you', 'he',
+  'she', 'we', 'they', 'what', 'which', 'who', 'whom', 'whose',
+  'when', 'where', 'why', 'how', 'all', 'each', 'every', 'both',
+  'few', 'more', 'most', 'other', 'some', 'such', 'no', 'nor', 'not',
+  'only', 'own', 'same', 'so', 'than', 'too', 'very', 'just', 'also',
+  'now', 'here', 'there', 'then', 'once', 'if', 'any', 'about',
+  'into', 'through', 'during', 'before', 'after', 'above', 'below',
+  'between', 'under', 'again', 'further', 'while', 'up', 'down',
+  'out', 'off', 'over', 'because', 'until', 'being',
+]);
+
+function redactText(text: string, revealedWords: string[]): string {
+  const wordsSet = new Set(revealedWords.map(w => w.toLowerCase()));
+  const isRevealAll = revealedWords.length > 15;
+  let result = '';
+  const regex = /(\S+)(\s*)/g;
+  let match;
+
+  while ((match = regex.exec(text)) !== null) {
+    const word = match[1];
+    const whitespace = match[2];
+    const cleanWord = word.toLowerCase().replace(/[^a-z']/g, '');
+
+    if (COMMON_WORDS.has(cleanWord)) {
+      result += word;
+    } else if (wordsSet.has(cleanWord) || isRevealAll) {
+      result += `<span class="revealed-word">${word}</span>`;
+    } else {
+      result += '████';
+    }
+    result += whitespace;
+  }
+
+  return result;
+}
+
+type BlockState = 'visible' | 'locked' | 'image-placeholder' | 'image-revealed';
+
+function MosaicBlock({ block, index, revealedWords, blockState }: { block: Block; index: number; revealedWords: string[]; blockState: BlockState }) {
+  const html = useMemo(() => redactText(block.text, revealedWords), [block.text, JSON.stringify(revealedWords)]);
+
+  if (blockState === 'image-placeholder') {
+    return (
+      <motion.div
+        className="mosaic-block image-placeholder"
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 0.6, scale: 1 }}
+        transition={{ delay: index * 0.03, type: 'spring', stiffness: 200 }}
+      >
+        <div className="image-placeholder-content">
+          <ImageIcon size={32} />
+          <span>Image</span>
+          <span className="unlock-hint">Unlock all blocks</span>
+        </div>
+      </motion.div>
+    );
+  }
+
+  if (blockState === 'image-revealed') {
+    return (
+      <motion.div
+        className="mosaic-block image-block"
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ delay: index * 0.03, type: 'spring', stiffness: 200 }}
+      >
+        <img src={block.imageUrl} alt="Article related" className="block-image" />
+        <div className="image-badge">
+          <ImageIcon size={14} />
+          <span>Image</span>
+        </div>
+      </motion.div>
+    );
+  }
+
+  if (blockState === 'locked') {
+    return (
+      <motion.div
+        className="mosaic-block locked"
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 0.5, scale: 0.95 }}
+        transition={{ delay: index * 0.03, type: 'spring', stiffness: 200 }}
+      >
+        <div className="locked-overlay">
+          <Lock size={24} />
+          <span>Locked</span>
+          <span className="unlock-hint">Guess words</span>
+        </div>
+      </motion.div>
+    );
+  }
+
+  return (
+    <motion.div
+      key={html}
+      className="mosaic-block"
+      initial={{ opacity: 0, scale: 0.8 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ delay: index * 0.03, type: 'spring', stiffness: 200 }}
+    >
+      <div className="block-content">
+        <div className="block-text" dangerouslySetInnerHTML={{ __html: html }} />
+      </div>
+    </motion.div>
+  );
+}
+
+export function MosaicGrid({ blocks, revealedWords, visibleBlockCount }: MosaicGridProps) {
+  const textBlocks = blocks.filter(b => !b.isImage);
+
+  return (
+    <div className="mosaic-grid">
+      {blocks.map((block, index) => {
+        const isImageBlock = block.isImage;
+        let blockState: BlockState;
+
+        if (isImageBlock) {
+          blockState = visibleBlockCount >= textBlocks.length ? 'image-revealed' : 'image-placeholder';
+        } else {
+          const textBlockIndex = textBlocks.findIndex(b => b.id === block.id);
+          blockState = textBlockIndex < visibleBlockCount ? 'visible' : 'locked';
+        }
+
+        return (
+          <MosaicBlock
+            key={`block-${block.id}`}
+            block={block}
+            index={index}
+            revealedWords={revealedWords}
+            blockState={blockState}
+          />
+        );
+      })}
+    </div>
+  );
+}
