@@ -28,7 +28,9 @@ export function GuessInput({
   const [input, setInput] = useState('');
   const [isTitleGuess, setIsTitleGuess] = useState(false);
   const [lastResult, setLastResult] = useState<{ word: string; found: boolean; count: number; isTitle: boolean } | null>(null);
+  const [isValidatingWord, setIsValidatingWord] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dictionaryCacheRef = useRef<Record<string, boolean>>({});
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -39,6 +41,10 @@ export function GuessInput({
       .filter((_, i) => i < visibleBlockCount)
       .map(b => b.text)
       .join(' ');
+  };
+
+  const getAllBlockText = () => {
+    return blocks.map((b) => b.text).join(' ');
   };
 
   const isWordInVisibleBlocks = (word: string): number => {
@@ -52,7 +58,34 @@ export function GuessInput({
     return count;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const isWordInAllBlocks = (word: string): number => {
+    const allText = getAllBlockText();
+    const words = allText.toLowerCase().match(/\b[a-z]+\b/g) || [];
+    const lowerWord = word.toLowerCase();
+    let count = 0;
+    for (const w of words) {
+      if (w === lowerWord) count++;
+    }
+    return count;
+  };
+
+  const isDictionaryWord = async (word: string): Promise<boolean> => {
+    const cached = dictionaryCacheRef.current[word];
+    if (cached !== undefined) return cached;
+
+    try {
+      const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+      const isValid = response.ok;
+      dictionaryCacheRef.current[word] = isValid;
+      return isValid;
+    } catch {
+      // Fail open on network issues so gameplay remains responsive.
+      dictionaryCacheRef.current[word] = true;
+      return true;
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedInput = input.trim().toLowerCase();
     if (!trimmedInput || isComplete) return;
@@ -71,6 +104,16 @@ export function GuessInput({
 
     if (!wordRegex.test(trimmedInput)) {
       setLastResult({ word: trimmedInput, found: false, count: -1, isTitle: false });
+      setInput('');
+      return;
+    }
+
+    setIsValidatingWord(true);
+    const realWord = await isDictionaryWord(trimmedInput);
+    setIsValidatingWord(false);
+
+    if (!realWord) {
+      setLastResult({ word: trimmedInput, found: false, count: -3, isTitle: false });
       setInput('');
       return;
     }
@@ -134,7 +177,7 @@ export function GuessInput({
           className="submit-btn"
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          disabled={!input.trim() || (isTitleGuess ? titleDisabled : wordDisabled)}
+          disabled={isValidatingWord || !input.trim() || (isTitleGuess ? titleDisabled : wordDisabled)}
         >
           {isTitleGuess ? titleDisabled ? <Lock size={20} /> : <Send size={20} /> : wordDisabled ? <Lock size={20} /> : <Send size={20} />}
         </motion.button>
@@ -143,7 +186,7 @@ export function GuessInput({
       <AnimatePresence mode="wait">
         {lastResult && (
           <motion.div
-            key={lastResult.word + lastResult.found + Date.now()}
+            key={`${lastResult.word}-${lastResult.found}-${lastResult.count}-${lastResult.isTitle}`}
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
@@ -166,9 +209,11 @@ export function GuessInput({
                     ? 'Enter a valid word (3-15 letters only)'
                     : lastResult.count === -2
                       ? `"${lastResult.word}" not in visible blocks (word exists elsewhere)`
-                      : lastResult.isTitle
-                        ? `"${lastResult.word}" is not the title`
-                        : `"${lastResult.word}" not in visible blocks`}
+                      : lastResult.count === -3
+                        ? `"${lastResult.word}" is not a valid word`
+                        : lastResult.isTitle
+                          ? `"${lastResult.word}" is not the title`
+                          : `"${lastResult.word}" not in visible blocks`}
                 </span>
               </>
             )}
