@@ -1,18 +1,18 @@
 import { motion } from 'framer-motion';
-import { RotateCcw, Clock, Eye, Keyboard } from 'lucide-react';
+import { Clock, Eye, Keyboard } from 'lucide-react';
 import { formatTime } from '../utils/gameLogic';
 import { Countdown } from './Countdown';
 import { MAX_WORD_GUESSES, MAX_TITLE_GUESSES } from '../types';
+import { SITE_TITLE } from '../utils/config';
 
 interface HeaderProps {
   elapsedTime: number;
   revealedWords: number;
   wordGuessesLeft: number;
   titleGuessesLeft: number;
-  onNewGame: () => void;
 }
 
-export function Header({ elapsedTime, revealedWords, wordGuessesLeft, titleGuessesLeft, onNewGame }: HeaderProps) {
+export function Header({ elapsedTime, revealedWords, wordGuessesLeft, titleGuessesLeft }: HeaderProps) {
   return (
     <motion.header
       initial={{ y: -20, opacity: 0 }}
@@ -26,7 +26,7 @@ export function Header({ elapsedTime, revealedWords, wordGuessesLeft, titleGuess
           animate={{ scale: 1 }}
           transition={{ type: 'spring', stiffness: 200 }}
         >
-          MOSAIC
+          {SITE_TITLE}
         </motion.h1>
         <Countdown />
       </div>
@@ -53,16 +53,7 @@ export function Header({ elapsedTime, revealedWords, wordGuessesLeft, titleGuess
           <span className="stat-label">Titles</span>
         </div>
       </div>
-
-      <motion.button
-        className="new-game-btn"
-        onClick={onNewGame}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        title="New Game (Same article)"
-      >
-        <RotateCcw size={18} />
-      </motion.button>
     </motion.header>
   );
 }
+
