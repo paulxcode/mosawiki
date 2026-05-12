@@ -89,7 +89,7 @@ export function useGame() {
       const blocks = createBlocks(article);
 
       const totalTextBlocks = blocks.filter(b => !b.isImage).length;
-      const initialRevealedWords = getRandomWordsFromContent(article.content, 20);
+      const initialRevealedWords = getRandomWordsFromContent(article.content, 12);
       // console.log(`[Mosaic] Initial revealed words: ${initialRevealedWords.join(', ')}`);
       // console.log(`[Mosaic] Text blocks: ${totalTextBlocks}, Image block: ${blocks.some(b => b.isImage)}`);
 
