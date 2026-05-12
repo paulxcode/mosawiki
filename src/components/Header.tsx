@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Clock, Eye, Keyboard } from 'lucide-react';
 import { formatTime } from '../utils/gameLogic';
@@ -27,9 +26,9 @@ export function Header({ elapsedTime, revealedWords, wordGuessesLeft, titleGuess
           animate={{ scale: 1 }}
           transition={{ type: 'spring', stiffness: 200 }}
         >
-          <Link to="/" style={{ textDecoration: 'none', color: 'inherit' }}>
-          {SITE_TITLE}
-        </Link>
+          <a href="/" className="logo-link">
+            {SITE_TITLE}
+          </a>
         </motion.h1>
         <Countdown />
       </div>

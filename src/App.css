@@ -163,6 +163,7 @@ body {
 }
 
 .logo {
+  display: inline-block;
   font-size: 1.5rem;
   font-weight: 800;
   text-transform: uppercase;
@@ -171,6 +172,17 @@ body {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.logo:hover {
+  transform: translateY(-1px) scale(1.02);
+  filter: drop-shadow(0 0 14px rgba(129, 140, 248, 0.45));
+}
+
+.logo-link {
+  text-decoration: none;
+  color: inherit;
 }
 
 .countdown {
@@ -183,6 +195,14 @@ body {
   font-size: 0.8rem;
   color: var(--text-secondary);
   border: 1px solid var(--block-border);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, background 0.2s ease;
+}
+
+.countdown:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+  background: #1f1f2d;
+  box-shadow: 0 8px 22px rgba(99, 102, 241, 0.2);
 }
 
 .countdown svg {

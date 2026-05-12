@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useGame } from './hooks/useGame';
 import { Header } from './components/Header';
@@ -38,12 +38,68 @@ function App() {
   const [showGiveUp, setShowGiveUp] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
   const [victoryDismissed, setVictoryDismissed] = useState(false);
+  const [, setTimerTick] = useState(0);
+  const wasCompleteRef = useRef(false);
+
+  const playVictorySound = () => {
+    const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextClass) return;
+
+    const ctx = new AudioContextClass();
+    const gain = ctx.createGain();
+    gain.gain.value = 0.0001;
+    gain.connect(ctx.destination);
+
+    const notes = [523.25, 659.25, 783.99];
+    const noteDuration = 0.14;
+    const now = ctx.currentTime;
+
+    notes.forEach((frequency, index) => {
+      const osc = ctx.createOscillator();
+      const start = now + index * noteDuration;
+      const end = start + noteDuration;
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(frequency, start);
+      osc.connect(gain);
+
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.12, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+      osc.start(start);
+      osc.stop(end);
+    });
+
+    const finalTime = now + notes.length * noteDuration + 0.05;
+    window.setTimeout(() => {
+      void ctx.close();
+    }, Math.max(250, Math.ceil((finalTime - now) * 1000)));
+  };
 
   useEffect(() => {
     if (isComplete && !gaveUp && !showVictory && !victoryDismissed && !showGiveUp) {
       setShowVictory(true);
     }
   }, [isComplete, gaveUp, showVictory, victoryDismissed, showGiveUp]);
+
+  useEffect(() => {
+    if (isComplete && !wasCompleteRef.current && !gaveUp) {
+      playVictorySound();
+    }
+
+    wasCompleteRef.current = isComplete;
+  }, [isComplete, gaveUp]);
+
+  useEffect(() => {
+    if (isLoading || isComplete) return;
+
+    const interval = window.setInterval(() => {
+      setTimerTick((tick) => tick + 1);
+    }, 1000);
+
+    return () => window.clearInterval(interval);
+  }, [isLoading, isComplete]);
 
   const allBlocksRevealed = blocks.filter(b => !b.isImage).length;
 
