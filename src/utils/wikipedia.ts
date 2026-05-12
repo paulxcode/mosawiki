@@ -184,17 +184,22 @@ export async function fetchWikipediaArticle(title: string): Promise<Article | nu
 function inferCategory(title: string, extract: string): Article['category'] {
   const text = `${title} ${extract}`.toLowerCase();
 
-  const personIndicators = ['born', 'died', 'writer', 'artist', 'scientist', 'actor', 'musician', 'politician', 'president', 'king', 'queen', 'emperor', 'author', 'philosopher', 'composer', 'leader'];
-  const placeIndicators = ['city', 'country', 'river', 'mountain', 'island', 'continent', 'lake', 'ocean', 'sea', 'park', 'building', 'located', 'region', 'continent'];
-  const eventIndicators = ['war', 'battle', 'revolution', 'crisis', 'founded', 'discovered', 'invented', 'established', 'occurred', 'event'];
-  const thingIndicators = ['plant', 'animal', 'element', 'compound', 'technology', 'software', 'game', 'sport', 'instrument', 'device', 'element'];
+  const geographyIndicators = ['river', 'mountain', 'ocean', 'sea', 'lake', 'continent', 'island', 'region', 'country', 'city', 'located', 'capital', 'climate', 'rainforest', 'desert', 'glacier'];
+  const scienceIndicators = ['atom', 'molecule', 'DNA', 'RNA', 'cell', 'mitochondria', 'evolution', 'photosynthesis', 'quantum', 'physics', 'chemistry', 'biology', 'genetics', 'species', 'organism'];
+  const historyIndicators = ['war', 'battle', 'revolution', 'empire', 'dynasty', 'ancient', 'medieval', 'century', 'ruled', 'conquered', 'independence', 'colonized'];
+  const artsIndicators = ['painting', 'painter', 'sculpture', 'composer', 'symphony', 'opera', 'novel', 'poet', 'writer', 'artist', 'museum', 'artwork'];
+  const politicsIndicators = ['president', 'prime minister', 'king', 'queen', 'emperor', 'government', 'election', 'parliament', 'political', 'democracy', 'monarch'];
+  const technologyIndicators = ['software', 'algorithm', 'programming', 'computer', 'internet', 'AI', 'artificial intelligence', 'digital', 'technology', 'cryptocurrency', 'bitcoin'];
 
-  if (personIndicators.some(word => text.includes(word))) return 'person';
-  if (placeIndicators.some(word => text.includes(word))) return 'place';
-  if (eventIndicators.some(word => text.includes(word))) return 'event';
-  if (thingIndicators.some(word => text.includes(word))) return 'thing';
+  if (geographyIndicators.some(word => text.includes(word))) return 'geography';
+  if (scienceIndicators.some(word => text.includes(word))) return 'science';
+  if (historyIndicators.some(word => text.includes(word))) return 'history';
+  if (artsIndicators.some(word => text.includes(word))) return 'arts';
+  if (technologyIndicators.some(word => text.includes(word))) return 'technology';
+  if (politicsIndicators.some(word => text.includes(word))) return 'politics';
+  if (text.includes('born') || text.includes('died')) return 'biography';
 
-  return 'concept';
+  return 'general';
 }
 
 const clearAllCache = () => {

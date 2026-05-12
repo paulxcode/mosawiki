@@ -1,7 +1,7 @@
 export interface Article {
   title: string;
   content: string;
-  category: 'person' | 'place' | 'thing' | 'event' | 'concept';
+  category: 'geography' | 'science' | 'history' | 'arts' | 'politics' | 'technology' | 'biography' | 'general';
   imageUrl?: string;
 }
 

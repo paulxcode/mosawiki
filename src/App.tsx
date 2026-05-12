@@ -116,10 +116,15 @@ return (
                 </p>
               </>
             ) : (
-              <p className="hint-text">
-                Type words from the article to reveal hidden blocks.
-                Uncover all 8 blocks to unlock the image!
-              </p>
+              <div className="hint-wrapper">
+                {article?.category && (
+                  <p className="category-label">Today&apos;s hint: <span>{article.category}</span></p>
+                )}
+                <p className="hint-text">
+                  Type words from the article to reveal hidden blocks.
+                  Uncover all 8 blocks to unlock the image!
+                </p>
+              </div>
             )}
           </div>
 
