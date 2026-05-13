@@ -31,6 +31,7 @@ function App() {
     titleGuessesLeft,
     isLoading,
     error,
+    restoredFromCookie,
   } = useGame();
 
   const elapsedTime = getElapsedTime();
@@ -163,6 +164,13 @@ return (
         </aside>
 
         <main className="main-content">
+          {restoredFromCookie && (
+            <div className="daily-status-banner" role="status" aria-live="polite">
+              <p>Already completed on this device.</p>
+              <p>Come back tomorrow for a new puzzle.</p>
+            </div>
+          )}
+
           <div className="game-info">
             {isComplete && !gaveUp ? (
               <>

@@ -1,24 +1,11 @@
 import type { Article } from '../types';
+import { VITAL_ARTICLE_TITLES } from '../data/vitalArticles';
 
 const WIKIPEDIA_API = 'https://en.wikipedia.org/w/api.php';
 const CACHE_KEY_PREFIX = 'mosaic_article_';
 const TITLES_CACHE_KEY = 'mosaic_titles_cache';
 const TITLES_DATE_KEY = 'mosaic_titles_date';
 
-const VITAL_ARTICLE_TITLES = [
-  'Albert Einstein', 'Paris', 'World War II', 'Coffee', 'Democracy',
-  'Leonardo da Vinci', 'Great Wall of China', 'Internet', 'Jazz', 'French Revolution',
-  'Python (programming language)', 'Mars', 'Shakespeare', 'Mount Everest', 'Radio',
-  'Buddhism', 'Mitochondria', 'Great Depression', 'Tennis', 'Renaissance',
-  'Sun', 'DNA', 'Moon landing', 'Olympic Games', 'Climate change',
-  'Quantum mechanics', 'Black hole', 'Photosynthesis', 'Evolution', 'Bitcoin',
-  'Artificial intelligence', 'Sahara', 'Amazon rainforest', 'Antarctica',
-  'Plate tectonics', 'Classical music', 'Film industry', 'Renewable energy',
-  'Human rights', 'Urban planning', 'Sustainability',
-  'World War I', 'Amazon River', 'Mount Kilimanjaro',
-  'African Elephant', 'Great Barrier Reef', 'Napoleon',
-  'Mozart', 'Abraham Lincoln', 'Cleopatra', 'Nelson Mandela', 'Marie Curie',
-];
 
 function isValidArticleImage(url: string, width: number, height: number): boolean {
   const lower = url.toLowerCase();

@@ -14,6 +14,8 @@ import { INITIAL_REVEALED_WORDS } from '../utils/config';
 interface GameStatus {
   isLoading: boolean;
   error: string | null;
+  restoredFromCookie: boolean;
+  restoredGaveUp: boolean;
 }
 
 interface DailyPuzzleCookie {
@@ -95,12 +97,31 @@ function writeDailyPuzzleCookie(payload: DailyPuzzleCookie): void {
   writeCookie(DAILY_PUZZLE_COOKIE, JSON.stringify(payload), 7 * 24 * 60 * 60);
 }
 
-function getRandomWordsFromContent(content: string, count: number = 4): string[] {
+function hashString(str: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function deterministicShuffle<T>(items: T[], seedKey: string): T[] {
+  return [...items]
+    .map((item, index) => ({
+      item,
+      score: hashString(`${seedKey}:${index}:${JSON.stringify(item)}`),
+    }))
+    .sort((a, b) => a.score - b.score)
+    .map(({ item }) => item);
+}
+
+function getRandomWordsFromContent(content: string, count: number = 4, seedKey: string): string[] {
   const words = content.toLowerCase().match(/\b[a-z]{4,}\b/g) || [];
   const nonCommonWords = words.filter(w => !COMMON_WORDS.has(w));
   const uniqueWords = [...new Set(nonCommonWords)];
-  
-  const shuffled = uniqueWords.sort(() => Math.random() - 0.5);
+
+  const shuffled = deterministicShuffle(uniqueWords, `${seedKey}:words`);
   return shuffled.slice(0, count);
 }
 
@@ -112,10 +133,20 @@ function getAllWordsFromContent(content: string): string[] {
 
 export function useGame() {
   const [state, setState] = useState<GameState>(INITIAL_STATE);
-  const [status, setStatus] = useState<GameStatus>({ isLoading: true, error: null });
+  const [status, setStatus] = useState<GameStatus>({
+    isLoading: true,
+    error: null,
+    restoredFromCookie: false,
+    restoredGaveUp: false,
+  });
 
   const loadDailyArticle = useCallback(async () => {
-    setStatus({ isLoading: true, error: null });
+    setStatus({
+      isLoading: true,
+      error: null,
+      restoredFromCookie: false,
+      restoredGaveUp: false,
+    });
 
     try {
       const today = new Date();
@@ -123,6 +154,7 @@ export function useGame() {
       const titles = getDailyTitles(today);
       const articleIndex = getDailyArticleIndex(titles, today);
       const title = titles[articleIndex];
+      const dailySeed = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
       const dailyCookie = readDailyPuzzleCookie(dateKey);
 
       // Debug: uncomment for server-side testing only
@@ -134,14 +166,20 @@ export function useGame() {
       const article = await fetchWikipediaArticle(title);
 
       if (!article) {
-        setStatus({ isLoading: false, error: 'Failed to load article. Please try again.' });
+        setStatus({
+          isLoading: false,
+          error: 'Failed to load article. Please try again.',
+          restoredFromCookie: false,
+          restoredGaveUp: false,
+        });
         return;
       }
 
       const blocks = createBlocks(article);
 
       const totalTextBlocks = blocks.filter(b => !b.isImage).length;
-      const initialRevealedWords = getRandomWordsFromContent(article.content, INITIAL_REVEALED_WORDS);
+      const puzzleSeedKey = `${dailySeed}:${article.title.toLowerCase()}`;
+      const initialRevealedWords = getRandomWordsFromContent(article.content, INITIAL_REVEALED_WORDS, puzzleSeedKey);
       // console.log(`[Mosaic] Initial revealed words: ${initialRevealedWords.join(', ')}`);
       // console.log(`[Mosaic] Text blocks: ${totalTextBlocks}, Image block: ${blocks.some(b => b.isImage)}`);
 
@@ -157,14 +195,12 @@ export function useGame() {
         const imageBlock = blocks[imageBlockIndex];
         const otherBlocks = blocks.filter((_, i) => i !== imageBlockIndex);
 
-        const shuffledOther = otherBlocks
-          .sort(() => Math.random() - 0.5)
+        const shuffledOther = deterministicShuffle(otherBlocks, `${puzzleSeedKey}:blocks`)
           .map((block, i) => ({ ...block, id: i }));
 
         shuffledBlocks = [...shuffledOther, { ...imageBlock, id: otherBlocks.length }];
       } else {
-        shuffledBlocks = blocks
-          .sort(() => Math.random() - 0.5)
+        shuffledBlocks = deterministicShuffle(blocks, `${puzzleSeedKey}:blocks`)
           .map((block, i) => ({ ...block, id: i }));
       }
 
@@ -191,16 +227,32 @@ export function useGame() {
           wordGuessCount: dailyCookie.gaveUp ? MAX_WORD_GUESSES : baseState.wordGuessCount,
           revealedWords: allWords,
         });
+        setStatus({
+          isLoading: false,
+          error: null,
+          restoredFromCookie: true,
+          restoredGaveUp: dailyCookie.gaveUp,
+        });
       } else {
         setState(baseState);
+        setStatus({
+          isLoading: false,
+          error: null,
+          restoredFromCookie: false,
+          restoredGaveUp: false,
+        });
       }
 
       // console.log(`[Mosaic] Today's article: "${article.title}"`);
 
-      setStatus({ isLoading: false, error: null });
     } catch (error) {
       console.error('Error loading article:', error);
-      setStatus({ isLoading: false, error: 'Failed to load article. Please try again.' });
+      setStatus({
+        isLoading: false,
+        error: 'Failed to load article. Please try again.',
+        restoredFromCookie: false,
+        restoredGaveUp: false,
+      });
     }
   }, []);
 

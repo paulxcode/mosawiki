@@ -2,20 +2,8 @@ import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
-const VITAL_ARTICLE_TITLES = [
-  'Albert Einstein', 'Paris', 'World War II', 'Coffee', 'Democracy',
-  'Leonardo da Vinci', 'Great Wall of China', 'Internet', 'Jazz', 'French Revolution',
-  'Python (programming language)', 'Mars', 'Shakespeare', 'Mount Everest', 'Radio',
-  'Buddhism', 'Mitochondria', 'Great Depression', 'Tennis', 'Renaissance',
-  'Sun', 'DNA', 'Moon landing', 'Olympic Games', 'Climate change',
-  'Quantum mechanics', 'Black hole', 'Photosynthesis', 'Evolution', 'Bitcoin',
-  'Artificial intelligence', 'Sahara', 'Amazon rainforest', 'Antarctica',
-  'Plate tectonics', 'Classical music', 'Film industry', 'Renewable energy',
-  'Human rights', 'Urban planning', 'Sustainability',
-  'World War I', 'Amazon River', 'Mount Kilimanjaro',
-  'African Elephant', 'Great Barrier Reef', 'Napoleon',
-  'Mozart', 'Abraham Lincoln', 'Cleopatra', 'Nelson Mandela', 'Marie Curie',
-];
+import { VITAL_ARTICLE_TITLES } from './src/data/vitalArticles'
+
 
 function hashString(str: string): number {
   let hash = 0;

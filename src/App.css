@@ -311,6 +311,31 @@ body {
   margin-bottom: 2rem;
 }
 
+.daily-status-banner {
+  margin: 0 auto 1.25rem;
+  max-width: 720px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--block-border);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.15rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.daily-status-banner p {
+  margin: 0;
+}
+
+.daily-status-banner p:first-child {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
 .hint-wrapper {
   display: flex;
   flex-direction: column;
