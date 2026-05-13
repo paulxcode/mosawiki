@@ -50,54 +50,57 @@ function isValidArticleImage(url: string, width: number, height: number): boolea
 
 async function fetchArticleImageFromContent(title: string): Promise<string | undefined> {
   try {
-    const encodedTitle = encodeURIComponent(title.replace(/ /g, '_'));
-    const htmlUrl = `https://en.wikipedia.org/wiki/${encodedTitle}`;
-    
-    const response = await fetch(htmlUrl);
+    const imageListParams = new URLSearchParams({
+      action: 'query',
+      format: 'json',
+      titles: title,
+      prop: 'images',
+      imlimit: 'max',
+      origin: '*',
+    });
+
+    const imageListResponse = await fetch(`${WIKIPEDIA_API}?${imageListParams}`);
+    if (!imageListResponse.ok) return undefined;
+
+    const imageListData = await imageListResponse.json();
+    const pages = imageListData.query?.pages;
+    if (!pages) return undefined;
+
+    const pageId = Object.keys(pages)[0];
+    if (!pageId || pageId === '-1') return undefined;
+
+    const images = pages[pageId]?.images as { title: string }[] | undefined;
+    if (!images || images.length === 0) return undefined;
+
+    const candidates = images
+      .map((img) => img.title)
+      .filter((fileTitle) => /\.(jpg|jpeg|png)$/i.test(fileTitle))
+      .slice(0, 30);
+
+    if (candidates.length === 0) return undefined;
+
+    const imageInfoParams = new URLSearchParams({
+      action: 'query',
+      format: 'json',
+      titles: candidates.join('|'),
+      prop: 'imageinfo',
+      iiprop: 'url|size',
+      origin: '*',
+    });
+
+    const response = await fetch(`${WIKIPEDIA_API}?${imageInfoParams}`);
     if (!response.ok) return undefined;
 
-    const html = await response.text();
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-    
-    const mainContent = doc.querySelector('#mw-content-text');
-    if (!mainContent) return undefined;
+    const imageInfoData = await response.json();
+    const infoPages = imageInfoData.query?.pages;
+    if (!infoPages) return undefined;
 
-    const images = mainContent.querySelectorAll('img');
-    const validImages: { url: string; width: number; height: number }[] = [];
+    for (const key of Object.keys(infoPages)) {
+      const info = infoPages[key]?.imageinfo?.[0];
+      if (!info?.url) continue;
 
-    for (const img of images) {
-      const src = img.src || img.getAttribute('data-src');
-      if (!src) continue;
-
-      const width = parseInt(img.getAttribute('width') || '0', 10) || 0;
-      const height = parseInt(img.getAttribute('height') || '0', 10) || 0;
-
-      const thumbMatch = src.match(/thumb\/([a-z0-9.]+)\//i);
-      if (thumbMatch) {
-        const actualUrl = src.replace(/\/thumb\/([a-z0-9.]+)\/.*$/i, '');
-        validImages.push({ url: actualUrl, width, height });
-      } else if (!src.includes('/upload/')) {
-        validImages.push({ url: src, width, height });
-      }
-    }
-
-    for (const img of validImages) {
-      if (isValidArticleImage(img.url, img.width, img.height)) {
-        return img.url;
-      }
-    }
-
-    const allImgTags = doc.querySelectorAll('img');
-    for (const img of allImgTags) {
-      const src = img.src || img.getAttribute('data-src');
-      if (!src) continue;
-      
-      const width = parseInt(img.getAttribute('width') || '0', 10) || 0;
-      const height = parseInt(img.getAttribute('height') || '0', 10) || 0;
-      
-      if (isValidArticleImage(src, Math.max(width, 600), Math.max(height, 400))) {
-        return src;
+      if (isValidArticleImage(info.url, info.width ?? 0, info.height ?? 0)) {
+        return info.url;
       }
     }
 
@@ -163,7 +166,9 @@ export async function fetchWikipediaArticle(title: string): Promise<Article | nu
       imageUrl = page.thumbnail.source;
     }
 
-    // Don't try to fetch article images from HTML content due to CORS
+    if (!imageUrl) {
+      imageUrl = await fetchArticleImageFromContent(page.title || title);
+    }
 
     if (extract.length < 200) return null;
 

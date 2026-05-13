@@ -16,6 +16,12 @@ interface GameStatus {
   error: string | null;
 }
 
+interface DailyPuzzleCookie {
+  dateKey: string;
+  completed: boolean;
+  gaveUp: boolean;
+}
+
 const INITIAL_STATE: GameState = {
   article: null,
   blocks: [],
@@ -46,6 +52,49 @@ const COMMON_WORDS = new Set([
   'out', 'off', 'over', 'because', 'until', 'being',
 ]);
 
+const DAILY_PUZZLE_COOKIE = 'mosaic_daily_puzzle';
+
+function getDateKey(date: Date): string {
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+function readCookie(name: string): string | null {
+  const encodedName = encodeURIComponent(name);
+  const cookies = document.cookie ? document.cookie.split('; ') : [];
+
+  for (const cookie of cookies) {
+    const [rawKey, ...rest] = cookie.split('=');
+    if (rawKey === encodedName) {
+      return decodeURIComponent(rest.join('='));
+    }
+  }
+
+  return null;
+}
+
+function writeCookie(name: string, value: string, maxAgeSeconds: number): void {
+  const encodedName = encodeURIComponent(name);
+  const encodedValue = encodeURIComponent(value);
+  document.cookie = `${encodedName}=${encodedValue}; max-age=${maxAgeSeconds}; path=/; SameSite=Lax`;
+}
+
+function readDailyPuzzleCookie(dateKey: string): DailyPuzzleCookie | null {
+  const raw = readCookie(DAILY_PUZZLE_COOKIE);
+  if (!raw) return null;
+
+  try {
+    const parsed = JSON.parse(raw) as DailyPuzzleCookie;
+    if (parsed.dateKey !== dateKey) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeDailyPuzzleCookie(payload: DailyPuzzleCookie): void {
+  writeCookie(DAILY_PUZZLE_COOKIE, JSON.stringify(payload), 7 * 24 * 60 * 60);
+}
+
 function getRandomWordsFromContent(content: string, count: number = 4): string[] {
   const words = content.toLowerCase().match(/\b[a-z]{4,}\b/g) || [];
   const nonCommonWords = words.filter(w => !COMMON_WORDS.has(w));
@@ -70,9 +119,11 @@ export function useGame() {
 
     try {
       const today = new Date();
+      const dateKey = getDateKey(today);
       const titles = getDailyTitles(today);
       const articleIndex = getDailyArticleIndex(titles, today);
       const title = titles[articleIndex];
+      const dailyCookie = readDailyPuzzleCookie(dateKey);
 
       // Debug: uncomment for server-side testing only
       // console.log('📅 Date:', today.toLocaleDateString());
@@ -120,7 +171,7 @@ export function useGame() {
       const textBlockCount = shuffledBlocks.filter(b => !b.isImage).length;
       const initialVisibleCount = Math.min(3, textBlockCount);
 
-      setState({
+      const baseState: GameState = {
         ...INITIAL_STATE,
         article,
         blocks: shuffledBlocks,
@@ -128,7 +179,21 @@ export function useGame() {
         revealedWords: initialRevealedWords,
         visibleBlockCount: Math.min(3, textBlockCount),
         maxVisibleBlocks: textBlockCount,
-      });
+      };
+
+      if (dailyCookie?.completed) {
+        const allWords = getAllWordsFromContent(article.content);
+        setState({
+          ...baseState,
+          isComplete: true,
+          endTime: Date.now(),
+          visibleBlockCount: textBlockCount,
+          wordGuessCount: dailyCookie.gaveUp ? MAX_WORD_GUESSES : baseState.wordGuessCount,
+          revealedWords: allWords,
+        });
+      } else {
+        setState(baseState);
+      }
 
       // console.log(`[Mosaic] Today's article: "${article.title}"`);
 
@@ -221,6 +286,11 @@ const checkTitle = useCallback((title: string): boolean => {
       setState((prev) => {
         const textBlockCount = prev.blocks.filter(b => !b.isImage).length;
         const allWords = getAllWordsFromContent(prev.article?.content || '');
+        writeDailyPuzzleCookie({
+          dateKey: getDateKey(new Date()),
+          completed: true,
+          gaveUp: false,
+        });
         
         return {
           ...prev,
@@ -250,6 +320,12 @@ const checkTitle = useCallback((title: string): boolean => {
     const textBlockCount = state.blocks.filter(b => !b.isImage).length;
     const allWords = getAllWordsFromContent(state.article.content);
     
+    writeDailyPuzzleCookie({
+      dateKey: getDateKey(new Date()),
+      completed: true,
+      gaveUp: true,
+    });
+
     setState((prev) => ({
       ...prev,
       isComplete: true,
