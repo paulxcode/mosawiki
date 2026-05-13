@@ -1,5 +1,6 @@
 import type { Article } from '../types';
 import { VITAL_ARTICLE_TITLES } from '../data/vitalArticles';
+import { COUNTRY_ARTICLE_TITLES } from '../data/vitalArticles';
 
 const WIKIPEDIA_API = 'https://en.wikipedia.org/w/api.php';
 const CACHE_KEY_PREFIX = 'mosaic_article_';
@@ -175,6 +176,13 @@ export async function fetchWikipediaArticle(title: string): Promise<Article | nu
 
 function inferCategory(title: string, extract: string): Article['category'] {
   const normalizedTitle = title.toLowerCase();
+  const countryTitles = new Set(COUNTRY_ARTICLE_TITLES.map((item) => item.toLowerCase()));
+
+  // Country titles should show a geography clue even if the article text is history-heavy.
+  if (countryTitles.has(normalizedTitle)) {
+    return 'geography';
+  }
+
   const normalizedExtract = extract.toLowerCase();
   const fullText = `${normalizedTitle} ${normalizedExtract}`;
   const titleTokens = getTokenSet(normalizedTitle);

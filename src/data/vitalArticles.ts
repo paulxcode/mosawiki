@@ -13,7 +13,7 @@ export const BASE_VITAL_ARTICLE_TITLES = [
   'Mozart', 'Abraham Lincoln', 'Cleopatra', 'Nelson Mandela', 'Marie Curie', 'Periodic table',
 ] as const;
 
-const COUNTRY_ARTICLE_TITLES = [
+export const COUNTRY_ARTICLE_TITLES = [
   'Afghanistan','Albania','Algeria','Andorra','Angola','Antigua and Barbuda','Argentina','Armenia','Australia','Austria',
   'Azerbaijan','Bahamas','Bahrain','Bangladesh','Barbados','Belarus','Belgium','Belize','Benin','Bhutan',
   'Bolivia','Bosnia and Herzegovina','Botswana','Brazil','Brunei','Bulgaria','Burkina Faso','Burundi','Cape Verde','Cambodia',
