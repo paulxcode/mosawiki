@@ -107,6 +107,14 @@ function App() {
     setImageClueRevealed(false);
   }, [article?.title]);
 
+  useEffect(() => {
+    const imageUrl = blocks.find((block) => block.isImage)?.imageUrl;
+    if (!imageUrl) return;
+
+    const preloaded = new Image();
+    preloaded.src = imageUrl;
+  }, [blocks]);
+
   if (isLoading) {
     return (
       <div className="app">
@@ -203,6 +211,7 @@ return (
                 visibleBlockCount={visibleBlockCount}
                 imageClueRevealed={imageClueRevealed}
                 onRevealImageClue={() => setImageClueRevealed(true)}
+                revealAllText={isComplete}
               />
 
               <div className="blocks-progress">

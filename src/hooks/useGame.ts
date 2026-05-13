@@ -116,6 +116,25 @@ function deterministicShuffle<T>(items: T[], seedKey: string): T[] {
     .map(({ item }) => item);
 }
 
+function interleaveParagraphAndClue<T extends { isClue?: boolean }>(items: T[]): T[] {
+  const paragraphs = items.filter((item) => !item.isClue);
+  const clues = items.filter((item) => item.isClue);
+  const ordered: T[] = [];
+
+  let p = 0;
+  let c = 0;
+
+  while (p < paragraphs.length && c < clues.length) {
+    ordered.push(paragraphs[p++]);
+    ordered.push(clues[c++]);
+  }
+
+  while (p < paragraphs.length) ordered.push(paragraphs[p++]);
+  while (c < clues.length) ordered.push(clues[c++]);
+
+  return ordered;
+}
+
 function getRandomWordsFromContent(content: string, count: number = 4, seedKey: string): string[] {
   const words = content.toLowerCase().match(/\b[a-z]{4,}\b/g) || [];
   const nonCommonWords = words.filter(w => !COMMON_WORDS.has(w));
@@ -195,12 +214,12 @@ export function useGame() {
         const imageBlock = blocks[imageBlockIndex];
         const otherBlocks = blocks.filter((_, i) => i !== imageBlockIndex);
 
-        const shuffledOther = deterministicShuffle(otherBlocks, `${puzzleSeedKey}:blocks`)
+        const shuffledOther = interleaveParagraphAndClue(deterministicShuffle(otherBlocks, `${puzzleSeedKey}:blocks`))
           .map((block, i) => ({ ...block, id: i }));
 
         shuffledBlocks = [...shuffledOther, { ...imageBlock, id: otherBlocks.length }];
       } else {
-        shuffledBlocks = deterministicShuffle(blocks, `${puzzleSeedKey}:blocks`)
+        shuffledBlocks = interleaveParagraphAndClue(deterministicShuffle(blocks, `${puzzleSeedKey}:blocks`))
           .map((block, i) => ({ ...block, id: i }));
       }
 

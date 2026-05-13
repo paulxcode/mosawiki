@@ -36,7 +36,7 @@ export const COUNTRY_ARTICLE_TITLES = [
   'Vietnam','Yemen','Zambia','Zimbabwe',
 ] as const;
 
-const ELEMENT_ARTICLE_TITLES = [
+export const ELEMENT_ARTICLE_TITLES = [
   'Hydrogen','Helium','Lithium','Beryllium','Boron','Carbon','Nitrogen','Oxygen','Fluorine','Neon',
   'Sodium','Magnesium','Aluminium','Silicon','Phosphorus','Sulfur','Chlorine','Argon','Potassium','Calcium',
   'Scandium','Titanium','Vanadium','Chromium','Manganese','Iron','Cobalt','Nickel','Copper','Zinc',

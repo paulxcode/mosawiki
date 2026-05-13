@@ -1,4 +1,5 @@
 import type { Article, Block } from '../types';
+import { COUNTRY_ARTICLE_TITLES, ELEMENT_ARTICLE_TITLES } from '../data/vitalArticles';
 
 const COMMON_WORDS = new Set([
   'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
@@ -124,12 +125,14 @@ function isDuplicateBlock(a: string, b: string): boolean {
 }
 
 export function createBlocks(article: Article): Block[] {
-  const textBlocks = splitIntoBlocks(article.content, 8);
+  const textBlocks = splitIntoBlocks(article.content, 5);
+  const clueBlocks = createClueBlocks(article);
 
-  const blocks: Block[] = textBlocks.map((text, index) => ({
+  const blocks: Block[] = [...textBlocks, ...clueBlocks].map((text, index) => ({
     id: index,
-    text: text,
+    text: typeof text === 'string' ? text : text.text,
     revealed: false,
+    ...(typeof text === 'string' ? {} : { isClue: true, clueType: text.clueType }),
   }));
 
   if (article.imageUrl) {
@@ -143,6 +146,87 @@ export function createBlocks(article: Article): Block[] {
   }
 
   return blocks;
+}
+
+function createClueBlocks(article: Article): Array<{ text: string; clueType: 'timeline' | 'subdomain' | 'facts' }> {
+  return [
+    { text: buildTimelineClue(article), clueType: 'timeline' },
+    { text: buildSubdomainClue(article), clueType: 'subdomain' },
+    { text: buildFactChipsClue(article), clueType: 'facts' },
+  ];
+}
+
+function buildTimelineClue(article: Article): string {
+  const normalizedTitle = article.title.toLowerCase();
+  const elementSet = new Set(ELEMENT_ARTICLE_TITLES.map((item) => item.toLowerCase()));
+  if (elementSet.has(normalizedTitle)) {
+    const atomicNumberMatch = article.content.match(/atomic number\s+(\d{1,3})/i);
+    const symbolMatch = article.content.match(/symbol\s+([A-Z][a-z]?)/);
+    const groupMatch = article.content.match(/group\s+([0-9]{1,2}|[IVX]+)/i);
+
+    const clues = [
+      atomicNumberMatch ? `• Atomic number: ${atomicNumberMatch[1]}` : '• Atomic number appears in the text',
+      symbolMatch ? `• Symbol: ${symbolMatch[1]}` : '• Chemical symbol appears in the text',
+      groupMatch ? `• Periodic group: ${groupMatch[1]}` : '• Periodic-table placement is relevant',
+    ];
+
+    return `Element profile\n${clues.join('\n')}`;
+  }
+
+  const years = Array.from(new Set(article.content.match(/\b(1[0-9]{3}|20[0-9]{2})\b/g) || []))
+    .sort((a, b) => Number(a) - Number(b))
+    .slice(0, 4);
+
+  if (years.length > 0) {
+    return `Timeline\n${years.map((year) => `• ${year}`).join('\n')}`;
+  }
+
+  const decades = Array.from(new Set(article.content.match(/\b(1[0-9]{2}0s|20[0-9]{2}s)\b/g) || [])).slice(0, 4);
+  if (decades.length > 0) {
+    return `Timeline\n${decades.map((decade) => `• ${decade}`).join('\n')}`;
+  }
+
+  return 'Timeline\n• Historical moments appear across this topic\n• Look for time-based clues in the text';
+}
+
+function buildSubdomainClue(article: Article): string {
+  const title = article.title.toLowerCase();
+  const countrySet = new Set(COUNTRY_ARTICLE_TITLES.map((c) => c.toLowerCase()));
+
+  let subdomain = 'General topic';
+  if (countrySet.has(title)) subdomain = 'Country';
+  else if (article.category === 'geography') subdomain = 'Place / region';
+  else if (article.category === 'science') subdomain = 'Scientific concept';
+  else if (article.category === 'history') subdomain = 'Historical topic';
+  else if (article.category === 'arts') subdomain = 'Arts / culture';
+  else if (article.category === 'technology') subdomain = 'Technology';
+  else if (article.category === 'politics') subdomain = 'Political topic';
+  else if (article.category === 'biography') subdomain = 'Person';
+
+  return `Subdomain\n${subdomain}`;
+}
+
+function buildFactChipsClue(article: Article): string {
+  const words = (article.content.toLowerCase().match(/\b[a-z]{5,}\b/g) || []).filter((w) => !COMMON_WORDS.has(w));
+  const titleTokens = new Set(
+    (article.title.toLowerCase().match(/\b[a-z]{3,}\b/g) || []).map((token) => token.trim())
+  );
+  const counts = new Map<string, number>();
+  for (const word of words) {
+    if (titleTokens.has(word)) continue;
+    counts.set(word, (counts.get(word) || 0) + 1);
+  }
+
+  const chips = [...counts.entries()]
+    .filter(([, count]) => count >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([word]) => word);
+
+  const fallback = ['context', 'topic', 'related', 'notable', 'global', 'reference'];
+  const finalChips = chips.length > 0 ? chips : fallback;
+
+  return `Fact chips\n${finalChips.map((chip) => `#${chip}`).join('  ')}`;
 }
 
 export function getDailyArticleIndex(articles: Article[]): number {

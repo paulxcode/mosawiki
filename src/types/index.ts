@@ -11,6 +11,8 @@ export interface Block {
   revealed: boolean;
   isImage?: boolean;
   imageUrl?: string;
+  isClue?: boolean;
+  clueType?: 'timeline' | 'subdomain' | 'facts';
 }
 
 export interface GuessHistoryItem {
