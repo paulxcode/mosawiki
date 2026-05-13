@@ -182,24 +182,82 @@ export async function fetchWikipediaArticle(title: string): Promise<Article | nu
 }
 
 function inferCategory(title: string, extract: string): Article['category'] {
-  const text = `${title} ${extract}`.toLowerCase();
+  const normalizedTitle = title.toLowerCase();
+  const normalizedExtract = extract.toLowerCase();
+  const fullText = `${normalizedTitle} ${normalizedExtract}`;
+  const titleTokens = getTokenSet(normalizedTitle);
+  const textTokens = getTokenSet(fullText);
 
-  const geographyIndicators = ['river', 'mountain', 'ocean', 'sea', 'lake', 'continent', 'island', 'region', 'country', 'city', 'located', 'capital', 'climate', 'rainforest', 'desert', 'glacier'];
-  const scienceIndicators = ['atom', 'molecule', 'DNA', 'RNA', 'cell', 'mitochondria', 'evolution', 'photosynthesis', 'quantum', 'physics', 'chemistry', 'biology', 'genetics', 'species', 'organism'];
-  const historyIndicators = ['war', 'battle', 'revolution', 'empire', 'dynasty', 'ancient', 'medieval', 'century', 'ruled', 'conquered', 'independence', 'colonized'];
-  const artsIndicators = ['painting', 'painter', 'sculpture', 'composer', 'symphony', 'opera', 'novel', 'poet', 'writer', 'artist', 'museum', 'artwork'];
-  const politicsIndicators = ['president', 'prime minister', 'king', 'queen', 'emperor', 'government', 'election', 'parliament', 'political', 'democracy', 'monarch'];
-  const technologyIndicators = ['software', 'algorithm', 'programming', 'computer', 'internet', 'AI', 'artificial intelligence', 'digital', 'technology', 'cryptocurrency', 'bitcoin'];
+  const categoryKeywords: Record<Article['category'], string[]> = {
+    geography: ['river', 'mountain', 'ocean', 'sea', 'lake', 'continent', 'island', 'region', 'country', 'city', 'capital', 'climate', 'rainforest', 'desert', 'glacier', 'territory', 'border', 'province'],
+    science: ['atom', 'molecule', 'dna', 'rna', 'cell', 'mitochondria', 'evolution', 'photosynthesis', 'quantum', 'physics', 'chemistry', 'biology', 'genetics', 'species', 'organism', 'theory'],
+    history: ['war', 'battle', 'revolution', 'empire', 'dynasty', 'ancient', 'medieval', 'century', 'ruled', 'conquered', 'independence', 'colonized', 'historical'],
+    arts: ['painting', 'painter', 'sculpture', 'composer', 'symphony', 'opera', 'novel', 'poet', 'writer', 'artist', 'museum', 'artwork', 'music', 'film', 'literature'],
+    politics: ['president', 'prime minister', 'king', 'queen', 'emperor', 'government', 'election', 'parliament', 'political', 'democracy', 'monarch', 'rights', 'policy'],
+    technology: ['software', 'algorithm', 'programming', 'computer', 'internet', 'ai', 'artificial intelligence', 'digital', 'technology', 'cryptocurrency', 'bitcoin', 'machine learning', 'engineering'],
+    biography: ['born', 'died', 'life', 'career', 'biography'],
+    general: [],
+  };
 
-  if (geographyIndicators.some(word => text.includes(word))) return 'geography';
-  if (scienceIndicators.some(word => text.includes(word))) return 'science';
-  if (historyIndicators.some(word => text.includes(word))) return 'history';
-  if (artsIndicators.some(word => text.includes(word))) return 'arts';
-  if (technologyIndicators.some(word => text.includes(word))) return 'technology';
-  if (politicsIndicators.some(word => text.includes(word))) return 'politics';
-  if (text.includes('born') || text.includes('died')) return 'biography';
+  const categoryTitlePhrases: Record<Article['category'], string[]> = {
+    geography: ['mount', 'river', 'reef', 'desert', 'rainforest', 'antarctica', 'sahara'],
+    science: ['dna', 'quantum mechanics', 'photosynthesis', 'evolution', 'mitochondria', 'plate tectonics', 'black hole'],
+    history: ['world war', 'revolution', 'depression', 'renaissance', 'moon landing'],
+    arts: ['jazz', 'classical music', 'film industry', 'shakespeare', 'mozart'],
+    politics: ['democracy', 'human rights'],
+    technology: ['artificial intelligence', 'python (programming language)', 'internet', 'radio', 'bitcoin', 'renewable energy', 'urban planning'],
+    biography: ['albert einstein', 'leonardo da vinci', 'napoleon', 'abraham lincoln', 'cleopatra', 'nelson mandela', 'marie curie'],
+    general: [],
+  };
 
-  return 'general';
+  const categories: Article['category'][] = ['geography', 'science', 'history', 'arts', 'politics', 'technology', 'biography'];
+  const scores = new Map<Article['category'], number>();
+  categories.forEach(category => scores.set(category, 0));
+
+  for (const category of categories) {
+    const keywords = categoryKeywords[category];
+    let score = 0;
+
+    for (const keyword of keywords) {
+      const normalizedKeyword = keyword.toLowerCase();
+      const inTitle = hasKeyword(normalizedTitle, normalizedKeyword, titleTokens);
+      const inText = hasKeyword(fullText, normalizedKeyword, textTokens);
+
+      if (inTitle) score += 6;
+      if (inText) score += 2;
+    }
+
+    for (const phrase of categoryTitlePhrases[category]) {
+      if (normalizedTitle.includes(phrase)) score += 8;
+    }
+
+    scores.set(category, score);
+  }
+
+  const sortedScores = categories
+    .map(category => ({ category, score: scores.get(category) ?? 0 }))
+    .sort((a, b) => b.score - a.score);
+
+  const best = sortedScores[0];
+  const second = sortedScores[1];
+
+  if (!best || best.score <= 0) return 'general';
+  if (second && best.score - second.score < 2) return 'general';
+
+  return best.category;
+}
+
+function getTokenSet(text: string): Set<string> {
+  const tokens = text.match(/\b[a-z0-9]+\b/g) ?? [];
+  return new Set(tokens);
+}
+
+function hasKeyword(text: string, keyword: string, tokenSet: Set<string>): boolean {
+  if (keyword.includes(' ')) {
+    return text.includes(keyword);
+  }
+
+  return tokenSet.has(keyword);
 }
 
 const clearAllCache = () => {
