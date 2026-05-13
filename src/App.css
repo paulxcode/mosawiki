@@ -567,6 +567,29 @@ body {
   font-size: 0.7rem;
 }
 
+.image-ready {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.image-clue-btn {
+  background: var(--accent);
+  border: none;
+  color: #fff;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.image-clue-btn:hover {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
 .mosaic-block:hover .reveal-btn {
   opacity: 1;
 }

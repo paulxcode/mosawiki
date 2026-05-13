@@ -7,6 +7,8 @@ interface MosaicGridProps {
   blocks: Block[];
   revealedWords: string[];
   visibleBlockCount: number;
+  imageClueRevealed: boolean;
+  onRevealImageClue: () => void;
 }
 
 const COMMON_WORDS = new Set([
@@ -27,7 +29,6 @@ const COMMON_WORDS = new Set([
 
 function redactText(text: string, revealedWords: string[]): string {
   const wordsSet = new Set(revealedWords.map(w => w.toLowerCase()));
-  const isRevealAll = revealedWords.length > 15;
   let result = '';
   const regex = /(\S+)(\s*)/g;
   let match;
@@ -39,7 +40,7 @@ function redactText(text: string, revealedWords: string[]): string {
 
     if (COMMON_WORDS.has(cleanWord)) {
       result += word;
-    } else if (wordsSet.has(cleanWord) || isRevealAll) {
+    } else if (wordsSet.has(cleanWord)) {
       result += `<span class="revealed-word">${word}</span>`;
     } else {
       result += '████';
@@ -50,9 +51,21 @@ function redactText(text: string, revealedWords: string[]): string {
   return result;
 }
 
-type BlockState = 'visible' | 'locked' | 'image-placeholder' | 'image-revealed';
+type BlockState = 'visible' | 'locked' | 'image-placeholder' | 'image-ready' | 'image-revealed';
 
-function MosaicBlock({ block, index, revealedWords, blockState }: { block: Block; index: number; revealedWords: string[]; blockState: BlockState }) {
+function MosaicBlock({
+  block,
+  index,
+  revealedWords,
+  blockState,
+  onRevealImageClue,
+}: {
+  block: Block;
+  index: number;
+  revealedWords: string[];
+  blockState: BlockState;
+  onRevealImageClue: () => void;
+}) {
   const html = useMemo(() => redactText(block.text, revealedWords), [block.text, JSON.stringify(revealedWords)]);
 
   if (blockState === 'image-placeholder') {
@@ -68,6 +81,21 @@ function MosaicBlock({ block, index, revealedWords, blockState }: { block: Block
           <span>Image</span>
           <span className="unlock-hint">Unlock all blocks</span>
         </div>
+      </motion.div>
+    );
+  }
+
+  if (blockState === 'image-ready') {
+    return (
+      <motion.div
+        className="mosaic-block image-placeholder image-ready"
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ delay: index * 0.03, type: 'spring', stiffness: 200 }}
+      >
+        <button className="image-clue-btn" onClick={onRevealImageClue} type="button">
+          Reveal image clue
+        </button>
       </motion.div>
     );
   }
@@ -121,7 +149,7 @@ function MosaicBlock({ block, index, revealedWords, blockState }: { block: Block
   );
 }
 
-export function MosaicGrid({ blocks, revealedWords, visibleBlockCount }: MosaicGridProps) {
+export function MosaicGrid({ blocks, revealedWords, visibleBlockCount, imageClueRevealed, onRevealImageClue }: MosaicGridProps) {
   const textBlocks = blocks.filter(b => !b.isImage);
 
   return (
@@ -131,7 +159,11 @@ export function MosaicGrid({ blocks, revealedWords, visibleBlockCount }: MosaicG
         let blockState: BlockState;
 
         if (isImageBlock) {
-          blockState = visibleBlockCount >= textBlocks.length ? 'image-revealed' : 'image-placeholder';
+          if (visibleBlockCount < textBlocks.length) {
+            blockState = 'image-placeholder';
+          } else {
+            blockState = imageClueRevealed ? 'image-revealed' : 'image-ready';
+          }
         } else {
           const textBlockIndex = textBlocks.findIndex(b => b.id === block.id);
           blockState = textBlockIndex < visibleBlockCount ? 'visible' : 'locked';
@@ -144,6 +176,7 @@ export function MosaicGrid({ blocks, revealedWords, visibleBlockCount }: MosaicG
             index={index}
             revealedWords={revealedWords}
             blockState={blockState}
+            onRevealImageClue={onRevealImageClue}
           />
         );
       })}

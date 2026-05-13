@@ -39,6 +39,7 @@ function App() {
   const [showGiveUp, setShowGiveUp] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
   const [victoryDismissed, setVictoryDismissed] = useState(false);
+  const [imageClueRevealed, setImageClueRevealed] = useState(false);
   const [, setTimerTick] = useState(0);
   const wasCompleteRef = useRef(false);
 
@@ -102,7 +103,9 @@ function App() {
     return () => window.clearInterval(interval);
   }, [isLoading, isComplete]);
 
-  const allBlocksRevealed = blocks.filter(b => !b.isImage).length;
+  useEffect(() => {
+    setImageClueRevealed(false);
+  }, [article?.title]);
 
   if (isLoading) {
     return (
@@ -198,6 +201,8 @@ return (
                 blocks={blocks}
                 revealedWords={revealedWords}
                 visibleBlockCount={visibleBlockCount}
+                imageClueRevealed={imageClueRevealed}
+                onRevealImageClue={() => setImageClueRevealed(true)}
               />
 
               <div className="blocks-progress">
@@ -222,6 +227,7 @@ return (
             checkGuess={checkGuess}
             checkTitle={checkTitle}
             guessHistory={guessHistory}
+            revealedWords={revealedWords}
             isComplete={isComplete}
             wordGuessesLeft={wordGuessesLeft}
             titleGuessesLeft={titleGuessesLeft}

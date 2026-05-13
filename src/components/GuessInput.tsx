@@ -8,6 +8,7 @@ interface GuessInputProps {
   checkGuess: (word: string, visibleBlockText?: string) => { found: boolean; count: number };
   checkTitle: (title: string) => boolean;
   guessHistory: GuessHistoryItem[];
+  revealedWords: string[];
   isComplete: boolean;
   wordGuessesLeft: number;
   titleGuessesLeft: number;
@@ -19,6 +20,7 @@ export function GuessInput({
   checkGuess,
   checkTitle,
   guessHistory,
+  revealedWords,
   isComplete,
   wordGuessesLeft,
   titleGuessesLeft,
@@ -104,6 +106,12 @@ export function GuessInput({
 
     if (!wordRegex.test(trimmedInput)) {
       setLastResult({ word: trimmedInput, found: false, count: -1, isTitle: false });
+      setInput('');
+      return;
+    }
+
+    if (revealedWords.some((w) => w.toLowerCase() === trimmedInput)) {
+      setLastResult({ word: trimmedInput, found: false, count: -4, isTitle: false });
       setInput('');
       return;
     }
@@ -211,6 +219,8 @@ export function GuessInput({
                       ? `"${lastResult.word}" not in visible blocks (word exists elsewhere)`
                       : lastResult.count === -3
                         ? `"${lastResult.word}" is not a valid word`
+                        : lastResult.count === -4
+                          ? `"${lastResult.word}" is already revealed (guess not counted)`
                         : lastResult.isTitle
                           ? `"${lastResult.word}" is not the title`
                           : `"${lastResult.word}" not in visible blocks`}
