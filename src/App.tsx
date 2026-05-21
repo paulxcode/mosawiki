@@ -9,7 +9,7 @@ import { GiveUpModal } from './components/GiveUpModal';
 import { HowToPlayModal } from './components/HowToPlayModal';
 import { Loader2 } from 'lucide-react';
 import { MAX_WORD_GUESSES, MAX_TITLE_GUESSES } from './types';
-import { SITE_TITLE, SHOW_ADS, PRIVACY_ENABLED } from './utils/config';
+import { SHOW_ADS, PRIVACY_ENABLED } from './utils/config';
 import './App.css';
 
 function App() {
