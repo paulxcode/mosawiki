@@ -27,10 +27,10 @@ const NOISE_WORDS = new Set([
   'previously', 'initially', 'subsequently', 'considered',
   'regarded', 'known', 'established', 'developed', 'produced',
   'created', 'formed', 'became', 'remains', 'continues',
-  'throughout', 'including', 'covering', 'spanning', 'ranging',
+  'throughout', 'covering', 'spanning', 'ranging',
   'consists', 'contains', 'comprises', 'features', 'includes',
   'widespread', 'extensive', 'substantial', 'considerable',
-  'virtually', 'nearly', 'almost', 'roughly', 'approximately',
+  'virtually', 'nearly', 'almost', 'roughly',
 ]);
 
 const SUBDOMAIN_MAP: Record<string, string> = {
