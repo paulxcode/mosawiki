@@ -198,7 +198,7 @@ return (
             ) : (
               <div className="hint-wrapper">
                 {article?.category && (
-                  <p className="category-label">Today&apos;s hint: <span>{article.category}</span></p>
+                  <p className="category-label">Today&apos;s hint: <span>{article.category}</span> <button className="how-to-play-link" onClick={() => setShowHowToPlay(true)}>[?] How to Play</button></p>
                 )}
                 <p className="hint-text">
                   Type words from the article to reveal hidden blocks.

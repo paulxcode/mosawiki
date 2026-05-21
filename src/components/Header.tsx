@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Clock, Eye, Keyboard, HelpCircle } from 'lucide-react';
+import { Clock, Eye, Keyboard } from 'lucide-react';
 import { formatTime } from '../utils/gameLogic';
 import { Countdown } from './Countdown';
 import { MAX_WORD_GUESSES, MAX_TITLE_GUESSES } from '../types';
@@ -56,9 +56,6 @@ export function Header({ elapsedTime, revealedWords, wordGuessesLeft, titleGuess
           <span className="stat-label">Titles</span>
         </div>
       </div>
-        <button className="help-btn" onClick={onHowToPlay} title="How to Play">
-          <HelpCircle size={20} />
-        </button>
     </motion.header>
   );
 }
