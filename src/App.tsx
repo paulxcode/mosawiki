@@ -7,7 +7,7 @@ import { GuessInput } from './components/GuessInput';
 import { VictoryModal } from './components/VictoryModal';
 import { GiveUpModal } from './components/GiveUpModal';
 import { HowToPlayModal } from './components/HowToPlayModal';
-import { Loader2 } from 'lucide-react';
+import { Loader2, HelpCircle } from 'lucide-react';
 import { MAX_WORD_GUESSES, MAX_TITLE_GUESSES } from './types';
 import { SHOW_ADS, PRIVACY_ENABLED } from './utils/config';
 import './App.css';
@@ -195,7 +195,7 @@ return (
             ) : (
               <div className="hint-wrapper">
                 {article?.category && (
-                  <p className="category-label">Today&apos;s hint: <span>{article.category}</span> <button className="how-to-play-link" onClick={() => setShowHowToPlay(true)}>[?] How to Play</button></p>
+                  <p className="category-label">Today&apos;s hint: <span>{article.category}</span> <button className="how-to-play-link" onClick={() => setShowHowToPlay(true)}><HelpCircle size={14} /> How to Play</button></p>
                 )}
                 <p className="hint-text">
                   Type words from the article to reveal hidden blocks.
