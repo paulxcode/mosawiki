@@ -173,7 +173,7 @@ export function buildSubdomainClue(article: Article): string {
 function redactTitle(text: string, title: string): string {
   if (!title) return text;
   const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const regex = new RegExp(escaped, 'gi');
+  const regex = new RegExp(`\\b${escaped}\\b`, 'gi');
   return text.replace(regex, '████');
 }
 
@@ -202,7 +202,7 @@ export function buildTimelineClue(article: Article): string {
   if (uniqueYears.length > 0) {
     const lines = uniqueYears.slice(0, 4).map((year) => {
       const contextMatch = article.content.match(
-        new RegExp(`[^.]{0,60}\\b${year}\\b[^.]{0,60}\\.`, 'i')
+        new RegExp(`(?:^|\\s)([^.]{0,59})\\b${year}\\b[^.]{0,60}\\.`, 'i')
       );
       if (contextMatch) {
         const context = contextMatch[0].replace(/\s+/g, ' ').trim();
