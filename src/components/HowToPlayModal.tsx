@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { HelpCircle, Keyboard, Eye, Image, Target, Trophy } from 'lucide-react';
+import { Keyboard, Eye, Image, Target, Trophy } from 'lucide-react';
 
 interface HowToPlayModalProps {
   isOpen: boolean;

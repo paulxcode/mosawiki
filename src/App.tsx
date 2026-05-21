@@ -6,6 +6,7 @@ import { MosaicGrid } from './components/MosaicGrid';
 import { GuessInput } from './components/GuessInput';
 import { VictoryModal } from './components/VictoryModal';
 import { GiveUpModal } from './components/GiveUpModal';
+import { HowToPlayModal } from './components/HowToPlayModal';
 import { Loader2 } from 'lucide-react';
 import { MAX_WORD_GUESSES, MAX_TITLE_GUESSES } from './types';
 import { SITE_TITLE, SHOW_ADS, PRIVACY_ENABLED } from './utils/config';
@@ -39,6 +40,7 @@ function App() {
   const [showGiveUp, setShowGiveUp] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
   const [victoryDismissed, setVictoryDismissed] = useState(false);
+  const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [imageClueRevealed, setImageClueRevealed] = useState(false);
   const [, setTimerTick] = useState(0);
   const wasCompleteRef = useRef(false);
@@ -123,6 +125,7 @@ function App() {
           revealedWords={0}
           wordGuessesLeft={MAX_WORD_GUESSES}
           titleGuessesLeft={MAX_TITLE_GUESSES}
+          onHowToPlay={() => setShowHowToPlay(true)}
         />
         <main className="main-content">
           <div className="loading-state">
@@ -142,6 +145,7 @@ function App() {
           revealedWords={0}
           wordGuessesLeft={MAX_WORD_GUESSES}
           titleGuessesLeft={MAX_TITLE_GUESSES}
+          onHowToPlay={() => setShowHowToPlay(true)}
         />
         <main className="main-content">
           <div className="error-state">
@@ -162,6 +166,7 @@ return (
         revealedWords={revealedWords.length}
         wordGuessesLeft={wordGuessesLeft}
         titleGuessesLeft={titleGuessesLeft}
+        onHowToPlay={() => setShowHowToPlay(true)}
       />
 
       <div className="app-layout">
@@ -289,6 +294,12 @@ return (
               setShowVictory(false);
               setVictoryDismissed(true);
             }}
+          />
+        )}
+        {showHowToPlay && (
+          <HowToPlayModal
+            isOpen={showHowToPlay}
+            onClose={() => setShowHowToPlay(false)}
           />
         )}
         {showGiveUp && article && (
