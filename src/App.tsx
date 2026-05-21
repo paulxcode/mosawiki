@@ -125,7 +125,6 @@ function App() {
           revealedWords={0}
           wordGuessesLeft={MAX_WORD_GUESSES}
           titleGuessesLeft={MAX_TITLE_GUESSES}
-          onHowToPlay={() => setShowHowToPlay(true)}
         />
         <main className="main-content">
           <div className="loading-state">
@@ -145,7 +144,6 @@ function App() {
           revealedWords={0}
           wordGuessesLeft={MAX_WORD_GUESSES}
           titleGuessesLeft={MAX_TITLE_GUESSES}
-          onHowToPlay={() => setShowHowToPlay(true)}
         />
         <main className="main-content">
           <div className="error-state">
@@ -166,7 +164,6 @@ return (
         revealedWords={revealedWords.length}
         wordGuessesLeft={wordGuessesLeft}
         titleGuessesLeft={titleGuessesLeft}
-        onHowToPlay={() => setShowHowToPlay(true)}
       />
 
       <div className="app-layout">

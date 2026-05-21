@@ -10,10 +10,9 @@ interface HeaderProps {
   revealedWords: number;
   wordGuessesLeft: number;
   titleGuessesLeft: number;
-  onHowToPlay: () => void;
 }
 
-export function Header({ elapsedTime, revealedWords, wordGuessesLeft, titleGuessesLeft, onHowToPlay }: HeaderProps) {
+export function Header({ elapsedTime, revealedWords, wordGuessesLeft, titleGuessesLeft }: HeaderProps) {
   return (
     <motion.header
       initial={{ y: -20, opacity: 0 }}
