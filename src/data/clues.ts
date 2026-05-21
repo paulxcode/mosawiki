@@ -170,6 +170,13 @@ export function buildSubdomainClue(article: Article): string {
   return `Subdomain\n${getCategorySubdomain(article.category)}`;
 }
 
+function redactTitle(text: string, title: string): string {
+  if (!title) return text;
+  const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(escaped, 'gi');
+  return text.replace(regex, '████');
+}
+
 export function buildTimelineClue(article: Article): string {
   const normalizedTitle = article.title.toLowerCase();
   const elementSet = new Set(ELEMENT_ARTICLE_TITLES.map((item) => item.toLowerCase()));
@@ -199,7 +206,8 @@ export function buildTimelineClue(article: Article): string {
       );
       if (contextMatch) {
         const context = contextMatch[0].replace(/\s+/g, ' ').trim();
-        return `• ${year}: ${context.length > 80 ? context.substring(0, 77) + '...' : context}`;
+        const redacted = redactTitle(context, article.title);
+        return `• ${year}: ${redacted.length > 80 ? redacted.substring(0, 77) + '...' : redacted}`;
       }
       return `• ${year}`;
     });

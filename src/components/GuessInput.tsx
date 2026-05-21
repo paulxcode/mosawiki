@@ -81,7 +81,6 @@ export function GuessInput({
       dictionaryCacheRef.current[word] = isValid;
       return isValid;
     } catch {
-      // Fail open on network issues so gameplay remains responsive.
       dictionaryCacheRef.current[word] = true;
       return true;
     }
@@ -116,14 +115,18 @@ export function GuessInput({
       return;
     }
 
-    setIsValidatingWord(true);
-    const realWord = await isDictionaryWord(trimmedInput);
-    setIsValidatingWord(false);
+    const isInArticle = isWordInAllBlocks(trimmedInput) > 0;
 
-    if (!realWord) {
-      setLastResult({ word: trimmedInput, found: false, count: -3, isTitle: false });
-      setInput('');
-      return;
+    if (!isInArticle) {
+      setIsValidatingWord(true);
+      const realWord = await isDictionaryWord(trimmedInput);
+      setIsValidatingWord(false);
+
+      if (!realWord) {
+        setLastResult({ word: trimmedInput, found: false, count: -3, isTitle: false });
+        setInput('');
+        return;
+      }
     }
 
     const count = isWordInVisibleBlocks(trimmedInput);
@@ -216,14 +219,14 @@ export function GuessInput({
                   {lastResult.count === -1
                     ? 'Enter a valid word (3-15 letters only)'
                     : lastResult.count === -2
-                      ? `"${lastResult.word}" not in visible blocks (word exists elsewhere)`
+                      ? `"${lastResult.word}" is not in the article`
                       : lastResult.count === -3
                         ? `"${lastResult.word}" is not a valid word`
-                        : lastResult.count === -4
+                      : lastResult.count === -4
                           ? `"${lastResult.word}" is already revealed (guess not counted)`
                         : lastResult.isTitle
                           ? `"${lastResult.word}" is not the title`
-                          : `"${lastResult.word}" not in visible blocks`}
+                          : `"${lastResult.word}" is not in the article`}
                 </span>
               </>
             )}
