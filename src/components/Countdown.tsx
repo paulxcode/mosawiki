@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Clock } from 'lucide-react';
 
 function getTimeUntilMidnight(): { hours: number; minutes: number; seconds: number; total: number } {
   const now = new Date();
@@ -36,8 +35,7 @@ export function Countdown() {
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
     >
-      <Clock size={14} />
-      <span className="countdown-label">Next article in</span>
+      <span className="countdown-label">New puzzle in</span>
       <span className="countdown-time">
         {formatNumber(time.hours)}:{formatNumber(time.minutes)}:{formatNumber(time.seconds)}
       </span>

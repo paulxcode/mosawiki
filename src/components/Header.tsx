@@ -1,5 +1,4 @@
 import { motion } from 'framer-motion';
-import { Clock, Eye, Keyboard } from 'lucide-react';
 import { formatTime } from '../utils/gameLogic';
 import { Countdown } from './Countdown';
 import { MAX_WORD_GUESSES, MAX_TITLE_GUESSES } from '../types';
@@ -10,9 +9,11 @@ interface HeaderProps {
   revealedWords: number;
   wordGuessesLeft: number;
   titleGuessesLeft: number;
+  muted?: boolean;
+  onToggleMute?: () => void;
 }
 
-export function Header({ elapsedTime, revealedWords, wordGuessesLeft, titleGuessesLeft }: HeaderProps) {
+export function Header({ elapsedTime, revealedWords, wordGuessesLeft, titleGuessesLeft, muted, onToggleMute }: HeaderProps) {
   return (
     <motion.header
       initial={{ y: -20, opacity: 0 }}
@@ -20,42 +21,51 @@ export function Header({ elapsedTime, revealedWords, wordGuessesLeft, titleGuess
       className="header"
     >
       <div className="header-left">
-        <motion.h1
-          className="logo"
-          initial={{ scale: 0.8 }}
-          animate={{ scale: 1 }}
-          transition={{ type: 'spring', stiffness: 200 }}
-        >
+        <h1 className="logo">
           <a href="/" className="logo-link">
             {SITE_TITLE}
           </a>
-        </motion.h1>
+        </h1>
         <Countdown />
       </div>
 
       <div className="stats-bar">
         <div className="stat">
-          <Clock className="stat-icon" />
           <span className="stat-value">{formatTime(elapsedTime)}</span>
-          <span className="stat-label">Time</span>
+          <span className="stat-label">time</span>
         </div>
         <div className="stat">
-          <Eye className="stat-icon" />
-          <span className="stat-value">{revealedWords}</span>
-          <span className="stat-label">Words</span>
+          <motion.span
+            key={revealedWords}
+            className="stat-value"
+            initial={{ scale: 1 }}
+            animate={{ scale: [1, 1.25, 1] }}
+            transition={{ duration: 0.3 }}
+          >
+            {revealedWords}
+          </motion.span>
+          <span className="stat-label">score</span>
         </div>
-        <div className="stat guesses-stat">
-          <Keyboard className="stat-icon" />
+        <div className="stat">
           <span className="stat-value">{wordGuessesLeft}/{MAX_WORD_GUESSES}</span>
-          <span className="stat-label">Words</span>
+          <span className="stat-label">guesses</span>
         </div>
-        <div className="stat guesses-stat">
-          <Keyboard className="stat-icon" />
+        <div className="stat">
           <span className="stat-value">{titleGuessesLeft}/{MAX_TITLE_GUESSES}</span>
-          <span className="stat-label">Titles</span>
+          <span className="stat-label">titles</span>
         </div>
+        {onToggleMute && (
+          <button
+            className="sound-toggle"
+            type="button"
+            onClick={onToggleMute}
+            aria-pressed={!muted}
+            aria-label={muted ? 'Sound off, click to enable' : 'Sound on, click to mute'}
+          >
+            {muted ? 'SOUND OFF' : 'SOUND ON'}
+          </button>
+        )}
       </div>
     </motion.header>
   );
 }
-

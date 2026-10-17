@@ -1,5 +1,7 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import { SparkBurst } from './SparkBurst';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 import type { Block } from '../types';
 import { Lock, ImageIcon } from 'lucide-react';
 
@@ -28,6 +30,15 @@ const COMMON_WORDS = new Set([
   'out', 'off', 'over', 'because', 'until', 'being',
 ]);
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function redactText(text: string, revealedWords: string[], revealAllText: boolean): string {
   const wordsSet = new Set(revealedWords.map(w => w.toLowerCase()));
   let result = '';
@@ -44,11 +55,11 @@ function redactText(text: string, revealedWords: string[], revealAllText: boolea
       : wordsSet.has(cleanWord);
 
     if (isCommonWord) {
-      result += word;
+      result += escapeHtml(word);
     } else if (shouldHighlight) {
-      result += `<span class="revealed-word">${word}</span>`;
+      result += `<span class="revealed-word">${escapeHtml(word)}</span>`;
     } else if (revealAllText) {
-      result += word;
+      result += escapeHtml(word);
     } else {
       result += '████';
     }
@@ -60,9 +71,10 @@ function redactText(text: string, revealedWords: string[], revealAllText: boolea
 
 function formatClueHtml(text: string): string {
   const lines = text.split('\n');
-  if (lines.length === 0) return text;
+  if (lines.length === 0) return escapeHtml(text);
   const [title, ...rest] = lines;
-  return `<span class="clue-title">${title}</span>${rest.length ? `<br/>${rest.join('<br/>')}` : ''}`;
+  const restHtml = rest.map(escapeHtml).join('<br/>');
+  return `<span class="clue-title">${escapeHtml(title)}</span>${rest.length ? `<br/>${restHtml}` : ''}`;
 }
 
 type BlockState = 'visible' | 'locked' | 'image-placeholder' | 'image-ready' | 'image-revealed';
@@ -74,6 +86,8 @@ function MosaicBlock({
   blockState,
   onRevealImageClue,
   revealAllText,
+  reduced,
+  revealOrder,
 }: {
   block: Block;
   index: number;
@@ -81,12 +95,28 @@ function MosaicBlock({
   blockState: BlockState;
   onRevealImageClue: () => void;
   revealAllText: boolean;
+  reduced: boolean;
+  revealOrder: number;
 }) {
   const isClueBlock = !!block.isClue;
   const html = useMemo(
     () => (isClueBlock ? formatClueHtml(block.text) : redactText(block.text, revealedWords, revealAllText)),
     [block.text, JSON.stringify(revealedWords), revealAllText, isClueBlock]
   );
+
+  const prevStateRef = useRef<BlockState | null>(null);
+  const [burst, setBurst] = useState(false);
+
+  useEffect(() => {
+    const justRevealed = blockState === 'visible' && prevStateRef.current === 'locked';
+    prevStateRef.current = blockState;
+    if (!justRevealed) return;
+    setBurst(true);
+    const t = window.setTimeout(() => setBurst(false), 900);
+    return () => window.clearTimeout(t);
+  }, [blockState]);
+
+  const staggerDelay = burst ? Math.max(0, revealOrder) * 0.06 : 0;
 
   if (blockState === 'image-placeholder') {
     return (
@@ -99,7 +129,7 @@ function MosaicBlock({
         <div className="image-placeholder-content">
           <ImageIcon size={32} />
           <span>Image</span>
-          <span className="unlock-hint">Unlock all blocks</span>
+          <span className="reveal-hint">Reveal all blocks</span>
         </div>
       </motion.div>
     );
@@ -128,7 +158,9 @@ function MosaicBlock({
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: index * 0.03, type: 'spring', stiffness: 200 }}
       >
-        <img src={block.imageUrl} alt="Article related" className="block-image" />
+        {!reduced && <span className="image-scan" aria-hidden="true" />}
+        {!reduced && <SparkBurst count={10} />}
+        <img src={block.imageUrl} alt="Image clue from today's article" className="block-image" />
       </motion.div>
     );
   }
@@ -144,7 +176,7 @@ function MosaicBlock({
         <div className="locked-overlay">
           <Lock size={24} />
           <span>Locked</span>
-          <span className="unlock-hint">Guess words</span>
+          <span className="reveal-hint">Guess words</span>
         </div>
       </motion.div>
     );
@@ -152,15 +184,21 @@ function MosaicBlock({
 
   return (
     <motion.div
-      key={html}
+      key={block.id}
       className={`mosaic-block ${isClueBlock ? `clue-block clue-${block.clueType || 'generic'}` : ''}`}
-      initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ delay: index * 0.03, type: 'spring', stiffness: 200 }}
     >
-      <div className="block-content">
-        <div className="block-text" dangerouslySetInnerHTML={{ __html: html }} />
-      </div>
+      {burst && !reduced && <span className="block-flash" aria-hidden="true" />}
+      {burst && !reduced && <SparkBurst count={12} delay={staggerDelay} />}
+      <motion.div
+        initial={{ rotateX: -90, opacity: 0, scale: 0.8 }}
+        animate={{ rotateX: 0, opacity: 1, scale: [0.8, 1.06, 1] }}
+        transition={{ duration: 0.28, ease: 'easeOut', delay: staggerDelay }}
+        style={{ transformPerspective: 600 }}
+      >
+        <div className="block-content">
+          <div className="block-text" dangerouslySetInnerHTML={{ __html: html }} />
+        </div>
+      </motion.div>
     </motion.div>
   );
 }
@@ -174,6 +212,8 @@ export function MosaicGrid({
   revealAllText,
 }: MosaicGridProps) {
   const textBlocks = blocks.filter(b => !b.isImage);
+
+  const reduced = usePrefersReducedMotion();
 
   return (
     <div className="mosaic-grid">
@@ -201,6 +241,8 @@ export function MosaicGrid({
             blockState={blockState}
             onRevealImageClue={onRevealImageClue}
             revealAllText={revealAllText}
+            reduced={reduced}
+            revealOrder={revealAllText ? textBlocks.findIndex(b => b.id === block.id) : 0}
           />
         );
       })}

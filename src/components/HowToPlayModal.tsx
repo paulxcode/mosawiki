@@ -1,19 +1,21 @@
 import { motion } from 'framer-motion';
-import { Keyboard, Eye, Image, Target, Trophy } from 'lucide-react';
+import { useModal } from '../hooks/useModal';
 
 interface HowToPlayModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+const STEPS = [
+  'Type words you think are in the article.',
+  'Each guess reveals a hidden text block.',
+  'Reveal all eight text blocks to reveal the image clue.',
+  'Use the clues to guess the Wikipedia article title.',
+  'The correct title reveals everything.',
+];
+
 export function HowToPlayModal({ isOpen, onClose }: HowToPlayModalProps) {
-  const steps = [
-    { icon: Keyboard, text: 'Type words you think are in the article' },
-    { icon: Eye, text: 'Each guess reveals a hidden text block' },
-    { icon: Image, text: 'Reveal all 8 text blocks to unlock the image clue' },
-    { icon: Target, text: 'Use the clues to guess the Wikipedia article title' },
-    { icon: Trophy, text: 'Correct title reveals everything!' },
-  ];
+  const modalRef = useModal(onClose);
 
   return (
     <motion.div
@@ -22,30 +24,32 @@ export function HowToPlayModal({ isOpen, onClose }: HowToPlayModalProps) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onClose}
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}
-      tabIndex={0}
     >
       <motion.div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="how-to-play-title"
+        tabIndex={-1}
         className="how-to-play-modal"
         initial={{ scale: 0.8, y: 50 }}
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.8, y: 50 }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="how-to-play-title">How to Play</h2>
+        <h2 id="how-to-play-title" className="how-to-play-title">How to Play</h2>
 
-        <div className="how-to-play-steps">
-          {steps.map((step, index) => (
-            <div key={index} className="how-to-play-step">
-              <div className="step-number">{index + 1}</div>
-              <step.icon className="step-icon" size={20} />
-              <p className="step-text">{step.text}</p>
-            </div>
+        <ol className="how-to-play-steps">
+          {STEPS.map((step, index) => (
+            <li key={index} className="how-to-play-step">
+              <span className="step-number">{index + 1}</span>
+              <span className="step-text">{step}</span>
+            </li>
           ))}
-        </div>
+        </ol>
 
         <p className="how-to-play-footer">
-          Each wrong guess also reveals a new block — keep guessing!
+          Each wrong guess also reveals a new block. Keep guessing.
         </p>
 
         <motion.button
@@ -54,7 +58,7 @@ export function HowToPlayModal({ isOpen, onClose }: HowToPlayModalProps) {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
         >
-          Got it!
+          GOT IT
         </motion.button>
       </motion.div>
     </motion.div>

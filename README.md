@@ -1,4 +1,4 @@
-# Mosaic
+# Mosawiki
 
 A daily Wikipedia article guessing game where players reveal blocks by guessing words to uncover the hidden article.
 

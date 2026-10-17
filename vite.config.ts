@@ -36,7 +36,7 @@ function mosaicServerLog(): Plugin {
     name: 'mosaic-server-log',
     configureServer() {
       const article = getDailyArticle();
-      console.log('\n🧩 Mosaic Daily Article:', article);
+      console.log('\n🧩 Mosawiki Daily Article:', article);
       console.log('─'.repeat(50));
     },
   };

@@ -77,7 +77,8 @@ function readCookie(name: string): string | null {
 function writeCookie(name: string, value: string, maxAgeSeconds: number): void {
   const encodedName = encodeURIComponent(name);
   const encodedValue = encodeURIComponent(value);
-  document.cookie = `${encodedName}=${encodedValue}; max-age=${maxAgeSeconds}; path=/; SameSite=Lax`;
+  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${encodedName}=${encodedValue}; max-age=${maxAgeSeconds}; path=/; SameSite=Lax${secure}`;
 }
 
 function readDailyPuzzleCookie(dateKey: string): DailyPuzzleCookie | null {

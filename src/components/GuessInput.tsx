@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useAnimationControls } from 'framer-motion';
 import { Send, Check, X, Lock } from 'lucide-react';
 import type { GuessHistoryItem, Block } from '../types';
 import { MAX_WORD_GUESSES, MAX_TITLE_GUESSES } from '../types';
+import type { SoundName } from '../hooks/soundCore';
 
 interface GuessInputProps {
   checkGuess: (word: string, visibleBlockText?: string) => { found: boolean; count: number };
@@ -14,6 +15,7 @@ interface GuessInputProps {
   titleGuessesLeft: number;
   blocks: Block[];
   visibleBlockCount: number;
+  play: (name: SoundName) => void;
 }
 
 export function GuessInput({
@@ -26,6 +28,7 @@ export function GuessInput({
   titleGuessesLeft,
   blocks,
   visibleBlockCount,
+  play,
 }: GuessInputProps) {
   const [input, setInput] = useState('');
   const [isTitleGuess, setIsTitleGuess] = useState(false);
@@ -33,10 +36,26 @@ export function GuessInput({
   const [isValidatingWord, setIsValidatingWord] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const dictionaryCacheRef = useRef<Record<string, boolean>>({});
+  const shakeControls = useAnimationControls();
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
+
+  const [wrongFlash, setWrongFlash] = useState(false);
+
+  useEffect(() => {
+    if (lastResult && !lastResult.found) {
+      shakeControls.start({ x: [0, -12, 12, -8, 8, 0], transition: { duration: 0.4 } });
+      play('wrong');
+      const flashOn = window.setTimeout(() => setWrongFlash(true), 0);
+      const flashOff = window.setTimeout(() => setWrongFlash(false), 250);
+      return () => {
+        window.clearTimeout(flashOn);
+        window.clearTimeout(flashOff);
+      };
+    }
+  }, [lastResult, shakeControls, play]);
 
   const getVisibleBlockText = () => {
     return blocks
@@ -156,43 +175,46 @@ export function GuessInput({
       <div className="mode-toggle">
         <button
           className={`mode-btn ${!isTitleGuess ? 'active' : ''} ${wordDisabled ? 'disabled' : ''}`}
-          onClick={() => !wordDisabled && setIsTitleGuess(false)}
+          onClick={() => { if (!wordDisabled) { play('click'); setIsTitleGuess(false); } }}
         >
           <span>Guess Word</span>
           <span className="guess-count">({wordGuessesLeft})</span>
         </button>
         <button
           className={`mode-btn ${isTitleGuess ? 'active' : ''} ${titleDisabled ? 'disabled' : ''}`}
-          onClick={() => !titleDisabled && setIsTitleGuess(true)}
+          onClick={() => { if (!titleDisabled) { play('click'); setIsTitleGuess(true); } }}
         >
           <span>Guess Title</span>
           <span className="guess-count">({titleGuessesLeft})</span>
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="guess-form">
-        <motion.input
-          ref={inputRef}
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={isTitleGuess ? 'Enter article title...' : 'Type a word...'}
-          className="guess-input"
-          whileFocus={{ scale: 1.02 }}
-          disabled={isTitleGuess ? titleDisabled : wordDisabled}
-          autoComplete="off"
-          autoCapitalize="off"
-        />
-        <motion.button
-          type="submit"
-          className="submit-btn"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          disabled={isValidatingWord || !input.trim() || (isTitleGuess ? titleDisabled : wordDisabled)}
-        >
-          {isTitleGuess ? titleDisabled ? <Lock size={20} /> : <Send size={20} /> : wordDisabled ? <Lock size={20} /> : <Send size={20} />}
-        </motion.button>
-      </form>
+      <motion.div animate={shakeControls}>
+        <form onSubmit={handleSubmit} className="guess-form">
+          <motion.input
+            ref={inputRef}
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={isTitleGuess ? 'Enter article title...' : 'Type a word'}
+            aria-label={isTitleGuess ? 'Guess the Wikipedia article title' : 'Guess a word from the article'}
+            className={`guess-input${wrongFlash ? ' flash-wrong' : ''}`}
+            whileFocus={{ scale: 1.02 }}
+            disabled={isTitleGuess ? titleDisabled : wordDisabled}
+            autoComplete="off"
+            autoCapitalize="off"
+          />
+          <motion.button
+            type="submit"
+            className="submit-btn"
+            aria-label="Guess"
+            disabled={isValidatingWord || !input.trim() || (isTitleGuess ? titleDisabled : wordDisabled)}
+            onClick={() => play('click')}
+          >
+            {isTitleGuess ? titleDisabled ? <Lock size={20} /> : <Send size={20} /> : wordDisabled ? <Lock size={20} /> : <Send size={20} />}
+          </motion.button>
+        </form>
+      </motion.div>
 
       <AnimatePresence mode="wait">
         {lastResult && (

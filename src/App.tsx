@@ -1,15 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useGame } from './hooks/useGame';
+import { useSound } from './hooks/useSound';
 import { Header } from './components/Header';
 import { MosaicGrid } from './components/MosaicGrid';
 import { GuessInput } from './components/GuessInput';
 import { VictoryModal } from './components/VictoryModal';
 import { GiveUpModal } from './components/GiveUpModal';
 import { HowToPlayModal } from './components/HowToPlayModal';
-import { Loader2, HelpCircle } from 'lucide-react';
+import { Footer } from './components/Footer';
+import { Loader2 } from 'lucide-react';
 import { MAX_WORD_GUESSES, MAX_TITLE_GUESSES } from './types';
-import { SHOW_ADS, PRIVACY_ENABLED } from './utils/config';
+import { SHOW_ADS } from './utils/config';
 import './App.css';
 
 function App() {
@@ -35,6 +37,7 @@ function App() {
     restoredFromCookie,
   } = useGame();
 
+  const { play, muted, toggleMuted } = useSound();
   const elapsedTime = getElapsedTime();
   const [showVictory, setShowVictory] = useState(false);
   const [showGiveUp, setShowGiveUp] = useState(false);
@@ -45,42 +48,6 @@ function App() {
   const [, setTimerTick] = useState(0);
   const wasCompleteRef = useRef(false);
 
-  const playVictorySound = () => {
-    const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioContextClass) return;
-
-    const ctx = new AudioContextClass();
-    const gain = ctx.createGain();
-    gain.gain.value = 0.0001;
-    gain.connect(ctx.destination);
-
-    const notes = [523.25, 659.25, 783.99];
-    const noteDuration = 0.14;
-    const now = ctx.currentTime;
-
-    notes.forEach((frequency, index) => {
-      const osc = ctx.createOscillator();
-      const start = now + index * noteDuration;
-      const end = start + noteDuration;
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(frequency, start);
-      osc.connect(gain);
-
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.12, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, end);
-
-      osc.start(start);
-      osc.stop(end);
-    });
-
-    const finalTime = now + notes.length * noteDuration + 0.05;
-    window.setTimeout(() => {
-      void ctx.close();
-    }, Math.max(250, Math.ceil((finalTime - now) * 1000)));
-  };
-
   useEffect(() => {
     if (isComplete && !gaveUp && !showVictory && !victoryDismissed && !showGiveUp) {
       setShowVictory(true);
@@ -89,11 +56,10 @@ function App() {
 
   useEffect(() => {
     if (isComplete && !wasCompleteRef.current && !gaveUp) {
-      playVictorySound();
+      play('win');
     }
-
     wasCompleteRef.current = isComplete;
-  }, [isComplete, gaveUp]);
+  }, [isComplete, gaveUp, play]);
 
   useEffect(() => {
     if (isLoading || isComplete) return;
@@ -129,7 +95,7 @@ function App() {
         <main className="main-content">
           <div className="loading-state">
             <Loader2 size={48} className="spinner" />
-            <p>Loading today's puzzle...</p>
+            <p>Loading</p>
           </div>
         </main>
       </div>
@@ -149,7 +115,7 @@ function App() {
           <div className="error-state">
             <p>{error}</p>
             <button className="retry-btn" onClick={startGame}>
-              Try Again
+              Retry
             </button>
           </div>
         </main>
@@ -159,11 +125,14 @@ function App() {
 
 return (
     <div className="app">
+      <a href="#main-content" className="skip-link">Skip to content</a>
       <Header
         elapsedTime={elapsedTime}
         revealedWords={revealedWords.length}
         wordGuessesLeft={wordGuessesLeft}
         titleGuessesLeft={titleGuessesLeft}
+        muted={muted}
+        onToggleMute={toggleMuted}
       />
 
       <div className="app-layout">
@@ -176,7 +145,7 @@ return (
           </div>}
         </aside>
 
-        <main className="main-content">
+        <main className="main-content" id="main-content">
           {restoredFromCookie && (
             <div className="daily-status-banner" role="status" aria-live="polite">
               <p>Already completed on this device.</p>
@@ -195,11 +164,11 @@ return (
             ) : (
               <div className="hint-wrapper">
                 {article?.category && (
-                  <p className="category-label">Today&apos;s hint: <span>{article.category}</span> <button className="how-to-play-link" onClick={() => setShowHowToPlay(true)}><HelpCircle size={14} /> How to Play</button></p>
+                  <p className="category-label">Today&apos;s hint: <span>{article.category}</span> <button className="how-to-play-link" onClick={() => setShowHowToPlay(true)}>How to Play</button></p>
                 )}
                 <p className="hint-text">
                   Type words from the article to reveal hidden blocks.
-                  Uncover all 8 blocks to unlock the image!
+                  Uncover all 8 blocks to reveal the image!
                 </p>
               </div>
             )}
@@ -212,23 +181,22 @@ return (
                 revealedWords={revealedWords}
                 visibleBlockCount={visibleBlockCount}
                 imageClueRevealed={imageClueRevealed}
-                onRevealImageClue={() => setImageClueRevealed(true)}
+                onRevealImageClue={() => { setImageClueRevealed(true); play('unlock'); }}
                 revealAllText={isComplete}
               />
 
               <div className="blocks-progress">
-                <div className="progress-bar">
-                  <div
-                    className="progress-fill"
-                    style={{ width: `${(visibleBlockCount / maxVisibleBlocks) * 100}%` }}
-                  />
+                <div className="meter" role="img" aria-label={`${visibleBlockCount} of ${maxVisibleBlocks} blocks revealed`}>
+                  {Array.from({ length: maxVisibleBlocks }).map((_, i) => (
+                    <span key={i} className={`meter-cell${i < visibleBlockCount ? ' on' : ''}`} />
+                  ))}
                 </div>
                 <span className="progress-text">
                   {isComplete
-                    ? `${visibleBlockCount}/${maxVisibleBlocks} blocks - Title guessed!`
+                    ? 'Title guessed!'
                     : visibleBlockCount >= maxVisibleBlocks
-                      ? 'All blocks revealed - Guess the title!'
-                      : `${visibleBlockCount}/${maxVisibleBlocks} blocks visible - Guess words to reveal more`}
+                      ? 'All tiles revealed - guess the title'
+                      : `${visibleBlockCount}/${maxVisibleBlocks} tiles - guess words to reveal more`}
                 </span>
               </div>
             </>
@@ -244,10 +212,12 @@ return (
             titleGuessesLeft={titleGuessesLeft}
             blocks={blocks}
             visibleBlockCount={visibleBlockCount}
+            play={play}
           />
 
           {!isComplete && (
             <button className="give-up-btn" onClick={() => {
+              play('click');
               giveUp();
               setGaveUp(true);
               setShowGiveUp(true);
@@ -267,16 +237,7 @@ return (
       </aside>
       </div>
 
-      <footer className="footer">
-        <p>
-          Article content from <a href="https://www.wikipedia.org/" target="_blank" rel="noopener noreferrer">Wikipedia</a> CC BY-SA 4.0
-        </p>
-        <div className="footer-links">
-          {PRIVACY_ENABLED && <a href="/privacy" target="_blank">Privacy Policy</a>}
-          <a href="mailto:trifanpaul99@gmail.com">Contact</a>
-          <a href="https://github.com/paulxcode/mosawiki" target="_blank" rel="noopener noreferrer">GitHub</a>
-        </div>
-      </footer>
+      <Footer />
 
       <AnimatePresence>
         {showVictory && article && (

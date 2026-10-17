@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
-import { Frown, Clock, Target, Keyboard, ExternalLink } from 'lucide-react';
+import { Frown, ExternalLink } from 'lucide-react';
 import { formatTime } from '../utils/gameLogic';
+import { useModal } from '../hooks/useModal';
 
 interface GiveUpModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ interface GiveUpModalProps {
 
 export function GiveUpModal({ title, wordGuesses, titleGuesses, time, onClose, onReturn }: GiveUpModalProps) {
   const articleUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
+  const modalRef = useModal(onClose);
 
   return (
     <motion.div
@@ -24,6 +26,11 @@ export function GiveUpModal({ title, wordGuesses, titleGuesses, time, onClose, o
       onClick={onClose}
     >
       <motion.div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="giveup-title"
+        tabIndex={-1}
         className="victory-modal"
         initial={{ scale: 0.8, y: 50 }}
         animate={{ scale: 1, y: 0 }}
@@ -39,12 +46,13 @@ export function GiveUpModal({ title, wordGuesses, titleGuesses, time, onClose, o
         </motion.div>
 
         <motion.h2
+          id="giveup-title"
           className="victory-title"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
         >
-          You gave up!
+          GAME OVER
         </motion.h2>
 
         <motion.div
@@ -76,19 +84,16 @@ export function GiveUpModal({ title, wordGuesses, titleGuesses, time, onClose, o
           transition={{ delay: 0.4 }}
         >
           <div className="stat-card">
-            <Target size={20} />
             <span className="stat-number">{wordGuesses}</span>
-            <span className="stat-text">Word Guesses</span>
+            <span className="stat-text">word guesses</span>
           </div>
           <div className="stat-card">
-            <Keyboard size={20} />
             <span className="stat-number">{titleGuesses}</span>
-            <span className="stat-text">Title Guesses</span>
+            <span className="stat-text">title guesses</span>
           </div>
           <div className="stat-card">
-            <Clock size={20} />
             <span className="stat-number">{formatTime(time)}</span>
-            <span className="stat-text">Time</span>
+            <span className="stat-text">time</span>
           </div>
         </motion.div>
 
@@ -99,7 +104,7 @@ export function GiveUpModal({ title, wordGuesses, titleGuesses, time, onClose, o
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5 }}
         >
-          Return
+          GOT IT
         </motion.button>
       </motion.div>
     </motion.div>
