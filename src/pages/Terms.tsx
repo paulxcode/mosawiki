@@ -7,7 +7,7 @@ export default function Terms() {
     <div className="app">
       <header className="header">
         <div className="header-left">
-          <h1 className="logo">MOSAIC</h1>
+          <h1 className="logo">MOSAWIKI</h1>
         </div>
         <Link to="/" className="back-link">
           <ArrowLeft size={18} />
